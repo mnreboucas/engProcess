@@ -38,8 +38,14 @@ def create_app(config: str | type | None = None) -> Flask:
     from app.core import models  # noqa: F401  (registra modelos para as migrações)
     from app.core.cli import registrar_comandos
     from app.core.errors import registrar_handlers
+    from app.core.models import ROTULOS_AUDITORIA
     from app.core.registry import descobrir_ferramentas, ferramentas_por_categoria
-    from app.core.units import formatar_data, formatar_data_hora, formatar_numero
+    from app.core.units import (
+        formatar_data,
+        formatar_data_hora,
+        formatar_entrada,
+        formatar_numero,
+    )
 
     app.register_blueprint(core_bp)
     descobrir_ferramentas(app)
@@ -50,10 +56,14 @@ def create_app(config: str | type | None = None) -> Flask:
     app.jinja_env.filters["data"] = lambda d: formatar_data(d, fuso)
     app.jinja_env.filters["data_hora"] = lambda d: formatar_data_hora(d, fuso)
     app.jinja_env.filters["numero"] = formatar_numero
+    app.jinja_env.filters["entrada"] = formatar_entrada
 
     @app.context_processor
     def contexto_global():
-        return {"categorias_ferramentas": ferramentas_por_categoria(app)}
+        return {
+            "categorias_ferramentas": ferramentas_por_categoria(app),
+            "rotulos_auditoria": ROTULOS_AUDITORIA,
+        }
 
     _registrar_log_de_requisicoes(app)
     _exigir_login_por_padrao(app)

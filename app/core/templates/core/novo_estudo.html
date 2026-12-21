@@ -1,0 +1,33 @@
+{% extends "core/base.html" %}
+{% from "core/_campo.html" import campo %}
+{% block titulo %}Novo estudo{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('core.painel') }}">Painel</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('core.estudos') }}">Estudos</a></li>
+<li class="breadcrumb-item active" aria-current="page">Novo</li>
+{% endblock %}
+{% block conteudo %}
+<h1 class="h3 mb-4">Novo estudo</h1>
+{% if sem_ferramentas %}
+  <div class="alert alert-warning" role="alert">Nenhuma ferramenta instalada.</div>
+{% elif sem_equipamentos %}
+  <div class="alert alert-warning" role="alert">
+    Nenhum equipamento cadastrado em estação ativa.
+    {% if current_user.tem_perfil('admin') %}<a href="{{ url_for('core.admin_equipamento') }}">Cadastrar equipamento</a>.{% else %}Peça a um administrador para cadastrá-lo.{% endif %}
+  </div>
+{% else %}
+<div class="card col-lg-8">
+  <div class="card-body">
+    <form method="post" novalidate>
+      {{ form.hidden_tag() }}
+      {{ campo(form.ferramenta) }}
+      {{ campo(form.equipamento, ajuda="Equipamentos de estações ativas.") }}
+      {{ campo(form.titulo, ajuda="Ex.: Avaliação das válvulas PV do tanque de óleo.") }}
+      <p class="small text-body-secondary">O número do estudo (MC-&lt;FERRAMENTA&gt;-&lt;ANO&gt;-&lt;SEQ&gt;) é gerado automaticamente. A revisão 0 começa em rascunho.</p>
+      {{ form.enviar(class="btn btn-primary") }}
+      <a class="btn btn-link" href="{{ url_for('core.estudos') }}">Cancelar</a>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

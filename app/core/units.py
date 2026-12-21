@@ -60,3 +60,22 @@ def formatar_data_hora(momento: datetime | None, fuso: str = FUSO_PADRAO) -> str
     if momento is None:
         return "—"
     return _para_local(momento, fuso).strftime("%d/%m/%Y %H:%M")
+
+
+def formatar_entrada(valor: float | int | None) -> str:
+    """Valor para preencher um campo de entrada: sem milhar e sem perder precisão (`1,5`)."""
+    if valor is None:
+        return ""
+    if isinstance(valor, int):
+        return str(valor)
+    if isinstance(valor, float) and valor.is_integer() and abs(valor) < 1e15:
+        return str(int(valor))
+    texto = repr(float(valor))
+    if "e" in texto or "E" in texto:
+        texto = f"{valor:.12f}".rstrip("0").rstrip(".")
+    return texto.replace(".", ",")
+
+
+def formatar_g(valor: float, algarismos: int = 6) -> str:
+    """Formato compacto pt-BR para substituições numéricas (`6894,76`, `1,5e-07`)."""
+    return f"{valor:.{algarismos}g}".replace(".", ",")

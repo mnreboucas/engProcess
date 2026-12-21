@@ -1,0 +1,72 @@
+{% extends "core/base.html" %}
+{% from "core/_macros.html" import badge_status, paginacao %}
+{% from "core/_campo.html" import campo %}
+{% block titulo %}Estudos{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('core.painel') }}">Painel</a></li>
+<li class="breadcrumb-item active" aria-current="page">Estudos</li>
+{% endblock %}
+{% block conteudo %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Estudos</h1>
+  {% if current_user.tem_perfil('engenheiro') and categorias_ferramentas %}
+    <a class="btn btn-primary" href="{{ url_for('core.novo_estudo') }}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Novo estudo</a>
+  {% endif %}
+</div>
+
+<form method="get" class="card card-body mb-3" role="search" aria-label="Filtros de estudos">
+  <div class="row g-2 align-items-end">
+    {{ campo(form.q, classe_div="col-12 col-md-4", ajuda=None) }}
+    {{ campo(form.ferramenta, classe_div="col-6 col-md-2") }}
+    {{ campo(form.estacao, classe_div="col-6 col-md-2") }}
+    {{ campo(form.status, classe_div="col-6 col-md-2") }}
+    {{ campo(form.autor, classe_div="col-6 col-md-2") }}
+    {{ campo(form.de, classe_div="col-6 col-md-2") }}
+    {{ campo(form.ate, classe_div="col-6 col-md-2") }}
+    <div class="col-12 col-md-auto d-flex gap-2">
+      <button class="btn btn-outline-primary" type="submit"><i class="bi bi-funnel" aria-hidden="true"></i> Filtrar</button>
+      <a class="btn btn-link" href="{{ url_for('core.estudos') }}">Limpar</a>
+    </div>
+  </div>
+</form>
+
+{% if pagina.items %}
+<div class="table-responsive">
+  <table class="table table-hover align-middle">
+    <caption class="text-body-secondary small">{{ pagina.total }} estudo(s) encontrado(s)</caption>
+    <thead>
+      <tr>
+        <th scope="col">Número</th>
+        <th scope="col">Título</th>
+        <th scope="col">Equipamento</th>
+        <th scope="col" class="d-none d-lg-table-cell">Ferramenta</th>
+        <th scope="col">Rev.</th>
+        <th scope="col">Status</th>
+        <th scope="col" class="d-none d-md-table-cell">Autor</th>
+        <th scope="col" class="d-none d-md-table-cell">Criado em</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for estudo, revisao in pagina.items %}
+      <tr>
+        <td class="text-nowrap"><a href="{{ url_for('core.estudo', estudo_id=estudo.id) }}">{{ estudo.numero }}</a></td>
+        <td>{{ estudo.titulo }}</td>
+        <td class="text-nowrap">{{ estudo.equipamento.rotulo }}</td>
+        <td class="d-none d-lg-table-cell">{{ estudo.ferramenta.nome if estudo.ferramenta else estudo.ferramenta_slug }}</td>
+        <td>{{ revisao.rev }}</td>
+        <td>{{ badge_status(revisao) }}</td>
+        <td class="d-none d-md-table-cell">{{ estudo.autor.nome }}</td>
+        <td class="d-none d-md-table-cell text-nowrap">{{ estudo.criado_em | data }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{{ paginacao(pagina, 'core.estudos', args) }}
+{% else %}
+<div class="text-center text-body-secondary border rounded p-4 bg-body-tertiary">
+  <i class="bi bi-folder2 fs-2 d-block mb-2" aria-hidden="true"></i>
+  Nenhum estudo encontrado.
+</div>
+{% endif %}
+{% endblock %}

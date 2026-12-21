@@ -31,6 +31,11 @@ class Config:
 
     SENHA_TAMANHO_MINIMO = 10
 
+    # O autor de uma revisão não pode verificá-la nem devolvê-la (segregação de funções).
+    EXIGIR_SEGREGACAO = os.environ.get("EXIGIR_SEGREGACAO", "1") != "0"
+
+    ESTUDOS_POR_PAGINA = 20
+
     FUSO_HORARIO = os.environ.get("FUSO_HORARIO", "America/Sao_Paulo")
 
     LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO")
@@ -57,6 +62,7 @@ class TestConfig(Config):
     SQLALCHEMY_DATABASE_URI = "sqlite://"
     WTF_CSRF_ENABLED = False
     LOG_LEVEL = "DEBUG"
+    METODO_HASH_SENHA = "pbkdf2:sha256:1000"  # só para acelerar os testes
 
 
 CONFIGS = {

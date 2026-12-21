@@ -1,0 +1,26 @@
+{% extends "core/admin/_base.html" %}
+{% from "core/_campo.html" import campo %}
+{% block breadcrumb_admin %}
+<li class="breadcrumb-item"><a href="{{ url_for('core.admin_usuarios') }}">Usuários</a></li>
+<li class="breadcrumb-item active" aria-current="page">{{ usuario.nome if usuario else 'Novo' }}</li>
+{% endblock %}
+{% block admin %}
+<div class="card col-lg-8"><div class="card-body">
+  <h2 class="h5 mb-3">{{ 'Editar usuário' if usuario else 'Novo usuário' }}</h2>
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="row">
+      {{ campo(form.nome, classe_div="col-md-6 mb-3") }}
+      {{ campo(form.email, classe_div="col-md-6 mb-3") }}
+      {{ campo(form.matricula, classe_div="col-md-6 mb-3") }}
+      {{ campo(form.registro_profissional, classe_div="col-md-6 mb-3") }}
+    </div>
+    {{ campo(form.perfis, ajuda="Leitor: vê emitidos. Engenheiro: elabora. Verificador: verifica/devolve. Aprovador: emite. Administrador: tudo.") }}
+    {{ campo(form.ativo) }}
+    {{ campo(form.senha, autocomplete="new-password",
+             ajuda=("Deixe em branco para manter a senha atual. " if usuario else "") ~ "Mínimo de " ~ config.SENHA_TAMANHO_MINIMO ~ " caracteres.") }}
+    {{ form.enviar(class="btn btn-primary") }}
+    <a class="btn btn-link" href="{{ url_for('core.admin_usuarios') }}">Cancelar</a>
+  </form>
+</div></div>
+{% endblock %}

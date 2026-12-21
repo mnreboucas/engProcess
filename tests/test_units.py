@@ -62,3 +62,29 @@ def test_datas_sem_fuso_sao_tratadas_como_utc():
 def test_datas_nulas():
     assert formatar_data(None) == "—"
     assert formatar_data_hora(None) == "—"
+
+
+@pytest.mark.parametrize(
+    ("valor", "esperado"),
+    [
+        (None, ""),
+        (1.0, "1"),
+        (1.5, "1,5"),
+        (101325.0, "101325"),
+        (-0.25, "-0,25"),
+        (1e-7, "0,0000001"),
+        (3, "3"),
+    ],
+)
+def test_formatar_entrada(valor, esperado):
+    from app.core.units import formatar_entrada
+
+    assert formatar_entrada(valor) == esperado
+
+
+def test_formatar_g():
+    from app.core.units import formatar_g
+
+    assert formatar_g(6894.757293168) == "6894,76"
+    assert formatar_g(2.5) == "2,5"
+    assert formatar_g(1.5e-7) == "1,5e-07"

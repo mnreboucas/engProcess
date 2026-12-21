@@ -1,0 +1,98 @@
+{#
+  Layout comum das telas de ferramenta. A ferramenta estende este template e preenche:
+    - bloco `entradas`: os campos (dentro do <form data-calculadora>);
+    - bloco `resultados`: os resultados com [data-resultado="chave"].
+  Variáveis: ferramenta, revisao (ou None na calculadora avulsa), editavel.
+#}
+{% extends "core/base.html" %}
+{% from "core/_macros.html" import badge_status %}
+{% block titulo %}{{ revisao.estudo.numero ~ ' · ' if revisao else '' }}{{ ferramenta.nome }}{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('core.painel') }}">Painel</a></li>
+{% if revisao %}
+  <li class="breadcrumb-item"><a href="{{ url_for('core.estudos') }}">Estudos</a></li>
+  <li class="breadcrumb-item"><a href="{{ url_for('core.estudo', estudo_id=revisao.estudo_id, rev=revisao.rev) }}">{{ revisao.estudo.numero }}</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{{ revisao.rotulo }}</li>
+{% else %}
+  <li class="breadcrumb-item active" aria-current="page">{{ ferramenta.nome }}</li>
+{% endif %}
+{% endblock %}
+
+{% block conteudo %}
+<div data-calculadora-raiz>
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="h3 mb-1"><i class="bi bi-{{ ferramenta.icone }}" aria-hidden="true"></i> {{ ferramenta.nome }}</h1>
+    {% if revisao %}
+      <p class="mb-0">{{ revisao.estudo.numero }} {{ revisao.rotulo }} {{ badge_status(revisao) }} · {{ revisao.estudo.equipamento.rotulo }} · {{ revisao.estudo.titulo }}</p>
+    {% else %}
+      <p class="mb-0 text-body-secondary small">{{ ferramenta.descricao }} · {{ ferramenta.norma }} · versão do cálculo {{ ferramenta.versao_calculo }}</p>
+    {% endif %}
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    {% if revisao %}
+      {% if editavel %}
+        <button type="button" class="btn btn-primary" data-salvar><i class="bi bi-floppy" aria-hidden="true"></i> Salvar entradas</button>
+      {% endif %}
+      <a class="btn btn-outline-secondary" href="{{ url_for('core.estudo', estudo_id=revisao.estudo_id, rev=revisao.rev) }}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar ao estudo</a>
+    {% elif current_user.tem_perfil('engenheiro') %}
+      <a class="btn btn-outline-primary" href="{{ url_for('core.novo_estudo', ferramenta=ferramenta.slug) }}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Criar estudo com esta ferramenta</a>
+    {% endif %}
+  </div>
+</div>
+
+{% if revisao and revisao.versao_desatualizada %}
+  <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2" role="alert">
+    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+    <span class="me-auto">Este rascunho foi criado com a versão {{ revisao.versao_calculo }} do cálculo; a versão atual é {{ ferramenta.versao_calculo }}. Recalcular?</span>
+    {% if editavel %}
+    <form method="post" action="{{ url_for('core.acao_recalcular', revisao_id=revisao.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="voltar" value="ferramenta">
+      <button class="btn btn-sm btn-warning" type="submit"><i class="bi bi-arrow-repeat" aria-hidden="true"></i> Recalcular com a versão atual</button>
+    </form>
+    {% endif %}
+  </div>
+{% endif %}
+
+{% if revisao and not editavel %}
+  <div class="alert alert-secondary small" role="status">
+    <i class="bi bi-lock" aria-hidden="true"></i>
+    {% if revisao.status == 'emitido' %}Revisão emitida: entradas e resultados congelados. Para alterar, crie uma nova revisão.
+    {% else %}Somente leitura: {{ revisao.status_rotulo | lower }}.{% endif %}
+  </div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-12 col-lg-6">
+    <section class="card" aria-labelledby="titulo-entradas">
+      <div class="card-header"><h2 class="h6 mb-0" id="titulo-entradas">Entradas</h2></div>
+      <div class="card-body">
+        <form data-calculadora novalidate
+              data-url-calcular="{{ url_for('core.calcular', slug=ferramenta.slug) }}"
+              {% if revisao and editavel %}data-url-salvar="{{ url_for('core.gravar_entradas', revisao_id=revisao.id) }}"{% endif %}
+              {% if revisao and not editavel %}data-somente-leitura="1"{% endif %}>
+          <fieldset {% if revisao and not editavel %}disabled{% endif %}>
+            <legend class="visually-hidden">Entradas</legend>
+            {% block entradas %}{% endblock %}
+          </fieldset>
+        </form>
+      </div>
+    </section>
+  </div>
+  <div class="col-12 col-lg-6">
+    <section class="card mb-3" aria-labelledby="titulo-resultados">
+      <div class="card-header"><h2 class="h6 mb-0" id="titulo-resultados">Resultados</h2></div>
+      <div class="card-body">
+        <div data-alertas aria-live="polite"></div>
+        {% block resultados %}{% endblock %}
+      </div>
+    </section>
+    <section class="card" aria-labelledby="titulo-passos">
+      <div class="card-header"><h2 class="h6 mb-0" id="titulo-passos">Memória de cálculo</h2></div>
+      <ol class="list-group list-group-flush" data-passos aria-live="polite"></ol>
+    </section>
+  </div>
+</div>
+</div>
+{% endblock %}

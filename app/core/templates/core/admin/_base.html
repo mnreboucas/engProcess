@@ -1,0 +1,25 @@
+{% extends "core/base.html" %}
+{% block titulo %}Administração{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('core.painel') }}">Painel</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('core.admin_usuarios') }}">Administração</a></li>
+{% block breadcrumb_admin %}{% endblock %}
+{% endblock %}
+{% block conteudo %}
+<h1 class="h3 mb-3">Administração</h1>
+{% set aba = request.endpoint %}
+<ul class="nav nav-tabs mb-4">
+  {% for endpoint, rotulo, icone, prefixo in [
+       ('core.admin_usuarios', 'Usuários', 'people', 'core.admin_usuario'),
+       ('core.admin_estacoes', 'Estações', 'geo-alt', 'core.admin_estac'),
+       ('core.admin_equipamentos', 'Equipamentos', 'box-seam', 'core.admin_equipamento')] %}
+    {% set ativa = aba.startswith(prefixo) %}
+    <li class="nav-item">
+      <a class="nav-link {% if ativa %}active{% endif %}" href="{{ url_for(endpoint) }}" {% if ativa %}aria-current="page"{% endif %}>
+        <i class="bi bi-{{ icone }}" aria-hidden="true"></i> {{ rotulo }}
+      </a>
+    </li>
+  {% endfor %}
+</ul>
+{% block admin %}{% endblock %}
+{% endblock %}

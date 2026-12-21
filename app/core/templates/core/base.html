@@ -64,16 +64,29 @@
     </div>
     <div class="offcanvas-body d-block p-0">
       <nav class="p-3" aria-label="Ferramentas">
-        <a class="nav-link px-2 mb-3 {% if request.endpoint == 'core.painel' %}active fw-semibold{% endif %}"
+        <a class="nav-link px-2 mb-1 {% if request.endpoint == 'core.painel' %}active fw-semibold{% endif %}"
            href="{{ url_for('core.painel') }}" {% if request.endpoint == 'core.painel' %}aria-current="page"{% endif %}>
           <i class="bi bi-grid" aria-hidden="true"></i> Painel
         </a>
+        {% set em_estudos = request.endpoint in ('core.estudos', 'core.estudo', 'core.novo_estudo') %}
+        <a class="nav-link px-2 mb-1 {% if em_estudos %}active fw-semibold{% endif %}"
+           href="{{ url_for('core.estudos') }}" {% if em_estudos %}aria-current="page"{% endif %}>
+          <i class="bi bi-folder2-open" aria-hidden="true"></i> Estudos
+        </a>
+        {% if current_user.tem_perfil('admin') %}
+        {% set em_admin = (request.endpoint or '').startswith('core.admin_') %}
+        <a class="nav-link px-2 mb-3 {% if em_admin %}active fw-semibold{% endif %}"
+           href="{{ url_for('core.admin_usuarios') }}" {% if em_admin %}aria-current="page"{% endif %}>
+          <i class="bi bi-gear" aria-hidden="true"></i> Administração
+        </a>
+        {% else %}<div class="mb-3"></div>{% endif %}
         {% for categoria, ferramentas in categorias_ferramentas.items() %}
           <h3 class="sidebar-categoria">{{ categoria }}</h3>
           <ul class="nav flex-column mb-3">
             {% for f in ferramentas %}
               <li class="nav-item">
-                <a class="nav-link px-2" href="{{ url_for(f.blueprint.name ~ '.index') }}">
+                {% set ativa = (request.blueprint == f.blueprint.name) %}
+                <a class="nav-link px-2 {% if ativa %}active fw-semibold{% endif %}" href="{{ url_for(f.blueprint.name ~ '.index') }}" {% if ativa %}aria-current="page"{% endif %}>
                   <i class="bi bi-{{ f.icone }}" aria-hidden="true"></i> {{ f.nome }}
                 </a>
               </li>

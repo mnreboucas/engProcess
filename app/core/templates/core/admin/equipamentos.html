@@ -1,0 +1,35 @@
+{% extends "core/admin/_base.html" %}
+{% block breadcrumb_admin %}<li class="breadcrumb-item active" aria-current="page">Equipamentos</li>{% endblock %}
+{% block admin %}
+<div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
+  <form method="get" class="d-flex gap-2 align-items-center">
+    <label for="filtro-estacao" class="form-label mb-0">Estação</label>
+    <select id="filtro-estacao" name="estacao" class="form-select form-select-sm w-auto">
+      <option value="">Todas</option>
+      {% for e in estacoes %}<option value="{{ e.id }}" {% if e.id == estacao_id %}selected{% endif %}>{{ e.sigla }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-sm btn-outline-primary" type="submit">Filtrar</button>
+  </form>
+  <a class="btn btn-primary" href="{{ url_for('core.admin_equipamento') }}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Novo equipamento</a>
+</div>
+{% if equipamentos %}
+<div class="table-responsive">
+  <table class="table table-hover align-middle">
+    <caption class="text-body-secondary small">{{ equipamentos | length }} equipamento(s). Importação por CSV disponível em versão futura.</caption>
+    <thead><tr><th scope="col">Tag</th><th scope="col">Estação</th><th scope="col">Tipo</th><th scope="col">Descrição</th></tr></thead>
+    <tbody>
+      {% for e in equipamentos %}
+      <tr>
+        <td><a href="{{ url_for('core.admin_equipamento', equipamento_id=e.id) }}">{{ e.tag }}</a></td>
+        <td>{{ e.estacao.sigla }}</td>
+        <td>{{ e.tipo_rotulo }}</td>
+        <td>{{ e.descricao or '—' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="text-body-secondary">Nenhum equipamento cadastrado.</p>
+{% endif %}
+{% endblock %}

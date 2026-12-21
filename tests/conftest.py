@@ -41,3 +41,40 @@ def logar(client):
         return client.post("/login", data={"email": email, "senha": senha})
 
     return _logar
+
+
+@pytest.fixture
+def equipe(criar_usuario):
+    """Um usuário por perfil."""
+    return {
+        "eng": criar_usuario(email="eng@exemplo.com", perfis=["engenheiro"]),
+        "eng2": criar_usuario(email="eng2@exemplo.com", perfis=["engenheiro"]),
+        "ver": criar_usuario(email="ver@exemplo.com", perfis=["verificador"]),
+        "apr": criar_usuario(email="apr@exemplo.com", perfis=["aprovador"]),
+        "leitor": criar_usuario(email="leitor@exemplo.com", perfis=["leitor"]),
+        "admin": criar_usuario(email="admin@exemplo.com", perfis=["admin"]),
+    }
+
+
+@pytest.fixture
+def equipamento(app):
+    from app.core.models import Equipamento, Estacao
+
+    estacao = Estacao(sigla="ECO JOR", nome="Estação Coletora Jordão", polo="Alto do Rodrigues")
+    equipamento = Equipamento(estacao=estacao, tag="TQ-001", tipo="tanque", descricao="Óleo")
+    db.session.add_all([estacao, equipamento])
+    db.session.commit()
+    return equipamento
+
+
+@pytest.fixture
+def como(client):
+    """Troca o usuário logado: `como("ver")`."""
+
+    def _como(chave):
+        client.post("/logout")
+        resposta = client.post("/login", data={"email": f"{chave}@exemplo.com", "senha": SENHA})
+        assert resposta.status_code == 302, f"login de {chave} falhou"
+        return client
+
+    return _como

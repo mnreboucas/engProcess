@@ -86,7 +86,191 @@ const EP = (() => {
     });
   }
 
-  document.addEventListener("DOMContentLoaded", () => iniciarTooltips());
+  /** Formata com ~6 algarismos significativos (resultados de conversão). */
+  function formatarAuto(valor) {
+    if (valor === null || valor === undefined || Number.isNaN(valor)) return "—";
+    const abs = Math.abs(valor);
+    if (abs !== 0 && (abs >= 1e9 || abs < 1e-4)) {
+      return Number(valor).toExponential(5).replace(".", ",");
+    }
+    const casas = abs === 0 ? 0 : Math.max(0, Math.min(8, 5 - Math.floor(Math.log10(abs))));
+    return Number(valor).toLocaleString("pt-BR", { maximumFractionDigits: casas });
+  }
 
-  return { csrfToken, formatarNumero, interpretarNumero, toast, postJSON, debounce, iniciarTooltips };
+  const NIVEL_ALERTA = { erro: "danger", danger: "danger", warning: "warning", info: "info" };
+  const ICONE_ALERTA = { danger: "x-octagon", warning: "exclamation-triangle", info: "info-circle" };
+
+  function elemento(tag, classe, texto) {
+    const el = document.createElement(tag);
+    if (classe) el.className = classe;
+    if (texto !== undefined && texto !== null) el.textContent = texto;
+    return el;
+  }
+
+  /**
+   * Calculadora com recálculo ao vivo (Seção 9).
+   *
+   * <form data-calculadora data-url-calcular="..." [data-url-salvar="..."]>
+   *   campos com `name`; numéricos com data-tipo="numero" (aceitam "1.234,56");
+   *   <div data-erro-para="campo"> recebe a mensagem de validação do campo;
+   *   [data-resultado="chave" data-casas="2|auto"], [data-passos], [data-alertas];
+   *   botão [data-salvar] grava as entradas na revisão.
+   */
+  function iniciarCalculadora(form) {
+    const urlCalcular = form.dataset.urlCalcular;
+    const urlSalvar = form.dataset.urlSalvar;
+    const raiz = form.closest("[data-calculadora-raiz]") || document;
+
+    function coletar() {
+      const dados = {};
+      form.querySelectorAll("[name]").forEach((campo) => {
+        if (campo.name === "csrf_token") return;
+        if (campo.type === "checkbox") { dados[campo.name] = campo.checked; return; }
+        if (campo.dataset.tipo === "numero") {
+          const numero = interpretarNumero(campo.value);
+          dados[campo.name] = Number.isNaN(numero) ? campo.value : numero;
+          return;
+        }
+        dados[campo.name] = campo.value;
+      });
+      return dados;
+    }
+
+    function limparErros() {
+      form.querySelectorAll(".is-invalid").forEach((el) => {
+        el.classList.remove("is-invalid");
+        el.removeAttribute("aria-invalid");
+      });
+      form.querySelectorAll("[data-erro-para]").forEach((el) => { el.textContent = ""; });
+    }
+
+    function marcarErros(detalhes) {
+      const soltos = [];
+      (detalhes || []).forEach(({ campo, mensagem }) => {
+        const entrada = form.querySelector(`[name="${CSS.escape(campo)}"]`);
+        const alvo = form.querySelector(`[data-erro-para="${CSS.escape(campo)}"]`);
+        if (entrada) {
+          entrada.classList.add("is-invalid");
+          entrada.setAttribute("aria-invalid", "true");
+        }
+        if (alvo) alvo.textContent = mensagem;
+        else soltos.push(mensagem);
+      });
+      toast(soltos.length ? soltos.join(" ") : "Verifique os campos destacados.", "warning");
+    }
+
+    function renderizar(dados) {
+      const resultados = dados.resultados || {};
+      raiz.querySelectorAll("[data-resultado]").forEach((el) => {
+        const valor = resultados[el.dataset.resultado];
+        const casas = el.dataset.casas || "2";
+        if (typeof valor === "number") {
+          el.textContent = casas === "auto" ? formatarAuto(valor) : formatarNumero(valor, Number(casas));
+        } else {
+          el.textContent = valor === undefined || valor === null ? "—" : String(valor);
+        }
+      });
+
+      const alertas = raiz.querySelector("[data-alertas]");
+      if (alertas) {
+        alertas.replaceChildren();
+        (dados.alertas || []).forEach((a) => {
+          const nivel = NIVEL_ALERTA[a.nivel] || "info";
+          const div = elemento("div", `alert alert-${nivel} d-flex gap-2 mb-2`);
+          div.setAttribute("role", nivel === "danger" ? "alert" : "status");
+          const icone = elemento("i", `bi bi-${ICONE_ALERTA[nivel]}`);
+          icone.setAttribute("aria-hidden", "true");
+          const texto = elemento("div", null, a.mensagem);
+          if (a.referencia) texto.append(elemento("div", "small text-body-secondary", a.referencia));
+          div.append(icone, texto);
+          alertas.append(div);
+        });
+      }
+
+      const passos = raiz.querySelector("[data-passos]");
+      if (passos) {
+        passos.replaceChildren();
+        (dados.passos || []).forEach((p, i) => {
+          const item = elemento("li", "list-group-item");
+          item.append(elemento("div", "fw-semibold", `${i + 1}. ${p.titulo}`));
+          if (p.equacao) item.append(elemento("div", "font-monospace small", p.equacao));
+          if (p.substituicao) item.append(elemento("div", "font-monospace small text-body-secondary", p.substituicao));
+          const resultado = typeof p.resultado === "number" ? formatarAuto(p.resultado) : (p.resultado ?? "");
+          const linha = elemento("div", "campo-resultado d-inline-block px-2 rounded mt-1", `= ${resultado} ${p.unidade || ""}`.trim());
+          item.append(linha);
+          if (p.referencia) item.append(elemento("div", "small text-body-secondary mt-1", p.referencia));
+          passos.append(item);
+        });
+      }
+    }
+
+    let ultimaRequisicao = 0;
+    async function recalcular() {
+      const numero = ++ultimaRequisicao;
+      try {
+        const { status, dados } = await postJSON(urlCalcular, coletar());
+        if (numero !== ultimaRequisicao) return; // resposta antiga: ignora
+        limparErros();
+        if (status === 200) renderizar(dados);
+        else if (status === 400 && dados && dados.erro === "validacao") marcarErros(dados.detalhes);
+        else if (status === 401) toast("Sua sessão expirou. Entre novamente.", "danger");
+        else toast("Não foi possível calcular agora.", "danger");
+      } catch (_) {
+        toast("Falha de rede: mantido o último resultado.", "danger");
+      }
+    }
+
+    async function salvar(botao) {
+      botao.disabled = true;
+      try {
+        const { status, dados } = await postJSON(urlSalvar, coletar());
+        limparErros();
+        if (status === 200) {
+          renderizar(dados);
+          toast("Entradas salvas.", "success");
+        } else if (status === 400 && dados && dados.erro === "validacao") {
+          marcarErros(dados.detalhes);
+        } else {
+          toast((dados && dados.mensagem) || "Não foi possível salvar.", "danger");
+        }
+      } catch (_) {
+        toast("Falha de rede: as entradas não foram salvas.", "danger");
+      } finally {
+        botao.disabled = false;
+      }
+    }
+
+    const agendar = debounce(recalcular, 400);
+    if (!form.dataset.somenteLeitura) {
+      form.addEventListener("input", agendar);
+      form.addEventListener("change", agendar);
+    }
+    form.addEventListener("submit", (evento) => evento.preventDefault());
+    const botaoSalvar = raiz.querySelector("[data-salvar]");
+    if (botaoSalvar && urlSalvar) botaoSalvar.addEventListener("click", () => salvar(botaoSalvar));
+    recalcular();
+    return { recalcular, coletar };
+  }
+
+  /** Formulários com data-confirmar="mensagem" pedem confirmação antes de enviar. */
+  function iniciarConfirmacoes(raiz = document) {
+    raiz.querySelectorAll("form[data-confirmar]").forEach((form) => {
+      form.addEventListener("submit", (evento) => {
+        if (!window.confirm(form.dataset.confirmar)) evento.preventDefault();
+      });
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    iniciarTooltips();
+    iniciarConfirmacoes();
+    document.querySelectorAll("form[data-calculadora]").forEach((form) => {
+      form.calculadora = iniciarCalculadora(form);
+    });
+  });
+
+  return {
+    csrfToken, formatarNumero, formatarAuto, interpretarNumero, toast, postJSON, debounce,
+    iniciarTooltips, iniciarCalculadora,
+  };
 })();

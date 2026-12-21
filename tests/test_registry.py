@@ -66,6 +66,16 @@ def test_slug_duplicado(pacote_falso):
         descobrir_ferramentas(Flask(__name__), importlib.import_module("ferramentas_teste"))
 
 
-def test_app_sem_ferramentas(app):
-    assert app.extensions["ferramentas"] == {}
+def test_ferramenta_exemplo_descoberta(app):
+    assert list(app.extensions["ferramentas"]) == ["exemplo"]
+    assert list(ferramentas_por_categoria(app)) == ["Utilitários"]
+
+
+def test_app_sem_ferramentas():
+    import types
+
+    vazio = types.ModuleType("vazio")
+    vazio.__path__ = []
+    app = Flask(__name__)
+    assert descobrir_ferramentas(app, vazio) == {}
     assert ferramentas_por_categoria(app) == {}

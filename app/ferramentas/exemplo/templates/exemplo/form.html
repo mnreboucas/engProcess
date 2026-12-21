@@ -1,0 +1,46 @@
+{% extends "core/ferramenta/base.html" %}
+{% block entradas %}
+  <div class="mb-3">
+    <label for="grandeza" class="form-label">Grandeza</label>
+    <select id="grandeza" name="grandeza" class="form-select campo-entrada" aria-describedby="erro-grandeza">
+      {% for chave, rotulo in grandezas.items() %}
+        <option value="{{ chave }}" {% if e.grandeza == chave %}selected{% endif %}>{{ rotulo }}</option>
+      {% endfor %}
+    </select>
+    <div id="erro-grandeza" class="invalid-feedback" data-erro-para="grandeza" role="alert"></div>
+  </div>
+  <div class="mb-3">
+    <label for="valor" class="form-label">Valor</label>
+    <input id="valor" name="valor" type="text" inputmode="decimal" class="form-control campo-entrada"
+           data-tipo="numero" value="{{ e.valor | entrada }}" aria-describedby="ajuda-valor erro-valor">
+    <div id="ajuda-valor" class="form-text">Aceita vírgula decimal e ponto de milhar (ex.: 1.234,5).</div>
+    <div id="erro-valor" class="invalid-feedback" data-erro-para="valor" role="alert"></div>
+  </div>
+  <div class="row">
+    {% for campo, rotulo in [("de", "De"), ("para", "Para")] %}
+    <div class="col-6 mb-3">
+      <label for="{{ campo }}" class="form-label">{{ rotulo }}</label>
+      <select id="{{ campo }}" name="{{ campo }}" class="form-select campo-entrada" data-unidades aria-describedby="erro-{{ campo }}">
+        {% for grandeza, lista in unidades.items() %}
+          {% for un in lista %}
+            <option value="{{ un }}" data-grandeza="{{ grandeza }}" {% if grandeza != e.grandeza %}hidden disabled{% endif %}
+                    {% if e[campo] == un and grandeza == e.grandeza %}selected{% endif %}>{{ un }}</option>
+          {% endfor %}
+        {% endfor %}
+      </select>
+      <div id="erro-{{ campo }}" class="invalid-feedback" data-erro-para="{{ campo }}" role="alert"></div>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="invalid-feedback d-block" data-erro-para="__raiz__" role="alert"></div>
+{% endblock %}
+{% block resultados %}
+  <p class="small text-body-secondary mb-1">Valor convertido</p>
+  <p class="fs-3 mb-0">
+    <span class="campo-resultado px-2 rounded" data-resultado="valor_convertido" data-casas="auto">—</span>
+    <span data-resultado="unidade"></span>
+  </p>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('exemplo.static', filename='exemplo.js') }}"></script>
+{% endblock %}

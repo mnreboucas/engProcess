@@ -4,7 +4,7 @@ Plataforma web de ferramentas de cálculo de engenharia para instalações de pr
 onshore: estudos com revisões, fluxo de emissão (rascunho → verificado → emitido) e memórias de
 cálculo em PDF. A primeira ferramenta será o dimensionamento de válvulas PV pela API Std 2000.
 
-> **Status:** Fase 1 (esqueleto) concluída. Ver [Fases](#fases-de-desenvolvimento).
+> **Status:** Fases 1 (esqueleto) e 2 (núcleo de estudos) concluídas. Ver [Fases](#fases-de-desenvolvimento).
 
 ## Requisitos
 
@@ -60,7 +60,12 @@ app/
 ├── extensions.py        # db, migrate, login_manager, csrf, limiter
 ├── logging_config.py    # logging estruturado com request_id
 ├── core/                # núcleo comum (blueprint "core")
-│   ├── models.py        # Usuario, Auditoria (demais entidades na Fase 2)
+│   ├── models.py        # Usuario, Estacao, Equipamento, Estudo, Revisao, Auditoria
+│   ├── fluxo.py         # regras de negócio: numeração, edição e transições de status
+│   ├── estudos.py       # lista, novo estudo, detalhe e ações do fluxo
+│   ├── api.py           # POST /ferramentas/<slug>/calcular e gravação de entradas (JSON)
+│   ├── admin.py         # usuários, estações e equipamentos
+│   ├── validacao.py     # erros do Pydantic → mensagens em português
 │   ├── auth.py          # login, logout, troca de senha, @perfil_requerido
 │   ├── views.py         # painel, /saude
 │   ├── registry.py      # contrato Ferramenta + descoberta automática
@@ -69,6 +74,7 @@ app/
 │   ├── cli.py           # flask criar-admin
 │   └── templates/core/
 ├── ferramentas/         # uma pasta por ferramenta (ver abaixo)
+│   └── exemplo/         # ferramenta mínima de demonstração: conversor de unidades
 └── static/              # vendor/ (Bootstrap), css/app.css, js/app.js
 migrations/              # Alembic (Flask-Migrate)
 tests/                   # testes do núcleo
@@ -90,6 +96,38 @@ tests/                   # testes do núcleo
   uma view: `@perfil_requerido("aprovador")`.
 - Login, falha de login, logout, troca de senha e criação de admin geram registro em `auditoria`.
 
+## Estudos e fluxo de revisão
+
+Cada estudo recebe um número `MC-<FERRAMENTA>-<ANO>-<SEQ>` (ex.: `MC-EXEMPLO-2026-0001`), com
+sequência por ferramenta e ano, e começa com a revisão 0 em rascunho.
+
+```
+rascunho ──enviar──▶ em_verificacao ──verificar──▶ verificado ──aprovar/emitir──▶ emitido
+   ▲                      │
+   └────── devolvido ◀────┘ devolver (comentário obrigatório)
+```
+
+| Ação | De → para | Quem pode |
+|---|---|---|
+| Editar entradas, excluir rascunho | `rascunho` / `devolvido` | Autor da revisão (ou admin) |
+| Enviar | `rascunho` / `devolvido` → `em_verificacao` | Autor (`engenheiro`) |
+| Verificar / devolver | `em_verificacao` → `verificado` / `devolvido` | `verificador`, que não pode ser o autor |
+| Aprovar e emitir | `verificado` → `emitido` | `aprovador` |
+| Nova revisão | a partir da última `emitido` | `engenheiro` |
+
+- **Revisão emitida é imutável:** a emissão grava o hash SHA-256 das entradas mais a versão do
+  cálculo. Depois disso, qualquer alteração ou exclusão é recusada também no nível do banco (evento
+  do SQLAlchemy), não só nas telas. Para mudar algo, crie uma nova revisão: ela copia as entradas.
+- **Segregação de funções:** quem elaborou a revisão não pode verificá-la nem devolvê-la, mesmo
+  tendo também o perfil `verificador`. Para desligar, use `EXIGIR_SEGREGACAO=0`.
+- **Rascunho com versão de cálculo desatualizada:** mostra um aviso com o botão "Recalcular com a
+  versão atual" e não pode ser enviado antes de recalcular.
+- **Leitores** só veem estudos com revisão emitida, e só essas revisões.
+- **Auditoria:** cada ação do fluxo e da administração gera um registro, exibido no histórico do
+  estudo.
+
+O PDF oficial passa a ser gerado e arquivado na emissão a partir da Fase 3.
+
 ## Logging
 
 Cada linha segue o formato `timestamp | nível | logger | mensagem | request_id=… | extras`, por
@@ -106,49 +144,46 @@ estiver definido, também para um arquivo com rotação. O `request_id` reaprove
 
 ## Como criar uma nova ferramenta
 
-Crie um pacote em `app/ferramentas/<slug>/` cujo `__init__.py` exponha `FERRAMENTA`. A ferramenta é
-descoberta e registrada automaticamente em `/ferramentas/<slug>/`, sem nenhuma alteração no núcleo:
+Crie um pacote em `app/ferramentas/<slug>/` cujo `__init__.py` exponha `FERRAMENTA`. Ele é
+descoberto e registrado automaticamente em `/ferramentas/<slug>/`, sem nenhuma alteração no núcleo.
+A pasta `app/ferramentas/exemplo/` (conversor de unidades) é o modelo completo:
 
-```python
-from flask import Blueprint, render_template
-from pydantic import BaseModel
-
-from app.core.registry import Ferramenta
-
-bp = Blueprint("minha", __name__, template_folder="templates")
-
-
-@bp.get("/")
-def index():  # a sidebar e o painel apontam para "<blueprint>.index"
-    return render_template("minha/form.html")
-
-
-class Entradas(BaseModel):
-    x: float
-
-
-def calcular(entradas: Entradas) -> dict:
-    """Função pura: sem banco, sem request, sem data/hora. Nunca lança exceção."""
-    return {"resultados": {"y": 2 * entradas.x}, "passos": [], "alertas": [], "verificacoes": []}
-
-
-FERRAMENTA = Ferramenta(
-    slug="minha",
-    nome="Minha ferramenta",
-    categoria="Tanques",
-    icone="calculator",
-    descricao="O que ela calcula.",
-    norma="Norma de referência",
-    versao_calculo="1.0.0",
-    blueprint=bp,
-    schema_entradas=Entradas,
-    calcular=calcular,
-    template_pdf="minha/pdf.html",
-)
+```
+app/ferramentas/exemplo/
+├── __init__.py      # blueprint + FERRAMENTA
+├── schema.py        # Pydantic: Entradas (valores padrão viram as entradas iniciais do estudo)
+├── calc.py          # calcular(): função pura, nunca lança exceção; VERSAO_CALCULO
+├── tabelas.py       # constantes com a fonte (tabela, equação, norma) comentada
+├── views.py         # telas `index` e `revisao`
+├── templates/exemplo/form.html
+├── static/exemplo.js
+└── tests/test_calc.py
 ```
 
-O endpoint `POST /ferramentas/<slug>/calcular`, o serviço de PDF e a ferramenta de exemplo
-(conversor de unidades) entram nas próximas fases.
+O blueprint precisa ter dois endpoints:
+
+| Endpoint | Rota | Uso |
+|---|---|---|
+| `index` | `/ferramentas/<slug>/` | Calculadora avulsa; destino da sidebar e do painel |
+| `revisao` | `/ferramentas/<slug>/revisao/<revisao_id>` | Entradas e resultados de uma revisão de estudo |
+
+O núcleo fornece o resto:
+
+- **Cálculo ao vivo:** `POST /ferramentas/<slug>/calcular` valida as entradas com o schema e chama
+  `calcular()`. Responde 200 com `resultados`/`passos`/`alertas`/`verificacoes`, ou 400 com
+  `{"erro": "validacao", "detalhes": [...]}` e mensagens em português.
+- **Gravação de entradas:** `POST /revisoes/<id>/entradas` valida, calcula, grava e registra na
+  auditoria. Só o autor pode gravar, e só em rascunho.
+- **Layout da tela:** o template `core/ferramenta/base.html` traz cabeçalho, aviso de versão
+  desatualizada, botão Salvar e bloqueio de edição. A ferramenta só preenche os blocos `entradas`
+  e `resultados`.
+- **Recálculo no navegador:** `EP.iniciarCalculadora` (em `app.js`) é ativado por
+  `<form data-calculadora>` e recalcula com *debounce* de 400 ms. Campos `data-tipo="numero"`
+  aceitam `1.234,56`; erros aparecem em `[data-erro-para="campo"]`, e resultados em
+  `[data-resultado="chave" data-casas="2|auto"]`.
+
+Mudou o cálculo? Incremente `VERSAO_CALCULO` e atualize os testes: os rascunhos antigos passam a
+mostrar o aviso de versão desatualizada.
 
 ## Deploy e restauração de backup
 
@@ -160,7 +195,7 @@ restauração testados).
 | Fase | Entrega | Situação |
 |---|---|---|
 | 1 | Esqueleto: factory, config, banco, migrações, login, layout base, painel, `criar-admin`, logging | ✅ Concluída |
-| 2 | Núcleo de estudos: estações, equipamentos, estudos, revisões, fluxo de status, auditoria | Pendente |
+| 2 | Núcleo de estudos: estações, equipamentos, estudos, revisões, fluxo de status, auditoria | ✅ Concluída |
 | 3 | Serviço de PDF base | Pendente |
 | 4 | Ferramenta API 2000 | Pendente |
 | 5 | Exportação JSON/Excel, importação CSV, busca, estudo de exemplo | Pendente |

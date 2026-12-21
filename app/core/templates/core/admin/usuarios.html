@@ -1,0 +1,23 @@
+{% extends "core/admin/_base.html" %}
+{% block breadcrumb_admin %}<li class="breadcrumb-item active" aria-current="page">Usuários</li>{% endblock %}
+{% block admin %}
+<div class="d-flex justify-content-end mb-3">
+  <a class="btn btn-primary" href="{{ url_for('core.admin_usuario') }}"><i class="bi bi-person-plus" aria-hidden="true"></i> Novo usuário</a>
+</div>
+<div class="table-responsive">
+  <table class="table table-hover align-middle">
+    <caption class="text-body-secondary small">{{ usuarios | length }} usuário(s)</caption>
+    <thead><tr><th scope="col">Nome</th><th scope="col">E-mail</th><th scope="col">Perfis</th><th scope="col">Situação</th></tr></thead>
+    <tbody>
+      {% for u in usuarios %}
+      <tr>
+        <td><a href="{{ url_for('core.admin_usuario', usuario_id=u.id) }}">{{ u.nome }}</a></td>
+        <td>{{ u.email }}</td>
+        <td>{% for r in u.perfis_rotulos %}<span class="badge text-bg-secondary me-1">{{ r }}</span>{% else %}—{% endfor %}</td>
+        <td>{% if u.ativo %}<span class="badge text-bg-success">Ativo</span>{% else %}<span class="badge text-bg-light">Inativo</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

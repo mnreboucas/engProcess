@@ -1,0 +1,191 @@
+{% extends "core/base.html" %}
+{% from "core/_macros.html" import badge_status %}
+{% from "core/_campo.html" import campo %}
+{% block titulo %}{{ estudo.numero }}{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('core.painel') }}">Painel</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('core.estudos') }}">Estudos</a></li>
+<li class="breadcrumb-item active" aria-current="page">{{ estudo.numero }}</li>
+{% endblock %}
+{% block conteudo %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="h3 mb-1">{{ estudo.numero }} <small class="text-body-secondary">{{ revisao.rotulo }}</small> <span class="fs-6 align-middle">{{ badge_status(revisao) }}</span></h1>
+    <p class="mb-0">{{ estudo.titulo }}</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    {% if url_ferramenta and estudo.ferramenta %}
+      <a class="btn btn-outline-primary" href="{{ url_ferramenta }}">
+        {% if 'editar' in acoes %}<i class="bi bi-pencil" aria-hidden="true"></i> Editar entradas{% else %}<i class="bi bi-eye" aria-hidden="true"></i> Ver cálculo{% endif %}
+      </a>
+    {% endif %}
+    {% if 'nova_revisao' in acoes %}
+      <form method="post" action="{{ url_for('core.acao_nova_revisao', estudo_id=estudo.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-primary" type="submit"><i class="bi bi-files" aria-hidden="true"></i> Nova revisão</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+{% if not estudo.ferramenta %}
+  <div class="alert alert-warning" role="alert"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> A ferramenta <code>{{ estudo.ferramenta_slug }}</code> não está instalada nesta versão da plataforma.</div>
+{% endif %}
+
+{% if revisao.versao_desatualizada %}
+  <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2" role="alert">
+    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+    <span class="me-auto">Este rascunho foi criado com a versão {{ revisao.versao_calculo }} do cálculo; a versão atual é {{ estudo.ferramenta.versao_calculo }}. Recalcular?</span>
+    {% if 'recalcular' in acoes %}
+      <form method="post" action="{{ url_for('core.acao_recalcular', revisao_id=revisao.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-sm btn-warning" type="submit"><i class="bi bi-arrow-repeat" aria-hidden="true"></i> Recalcular com a versão atual</button>
+      </form>
+    {% endif %}
+  </div>
+{% endif %}
+
+{% if revisao.status == 'devolvido' and revisao.comentario_verificacao %}
+  <div class="alert alert-danger" role="alert">
+    <h2 class="h6 alert-heading"><i class="bi bi-arrow-return-left" aria-hidden="true"></i> Devolvido para correção{% if revisao.devolvido_em %} em {{ revisao.devolvido_em | data_hora }}{% endif %}</h2>
+    <p class="mb-0 texto-quebras">{{ revisao.comentario_verificacao }}</p>
+  </div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-12 col-xl-8">
+    {# --------------------------------------------------- ações do fluxo #}
+    {% if mostrar_fluxo %}
+    <section class="card mb-4" aria-labelledby="titulo-acoes">
+      <div class="card-header"><h2 class="h6 mb-0" id="titulo-acoes">Fluxo da revisão</h2></div>
+      <div class="card-body">
+        {% if 'enviar' in acoes %}
+          <form method="post" action="{{ url_for('core.acao_enviar', revisao_id=revisao.id) }}" class="row g-2 align-items-end mb-3">
+            {{ form_enviar.hidden_tag() }}
+            {{ campo(form_enviar.descricao_revisao, classe_div="col-12 col-md", ajuda="Aparece no quadro de revisões. Ex.: Emissão inicial.") }}
+            <div class="col-12 col-md-auto mb-3">
+              <button class="btn btn-primary" type="submit"><i class="bi bi-send" aria-hidden="true"></i> Enviar para verificação</button>
+            </div>
+          </form>
+        {% endif %}
+        <div class="d-flex flex-wrap gap-2">
+          {% if 'verificar' in acoes %}
+            <form method="post" action="{{ url_for('core.acao_verificar', revisao_id=revisao.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-success" type="submit"><i class="bi bi-check2-circle" aria-hidden="true"></i> Verificar</button>
+            </form>
+          {% endif %}
+          {% if 'devolver' in acoes %}
+            <button class="btn btn-outline-danger" type="button" data-bs-toggle="modal" data-bs-target="#modal-devolver">
+              <i class="bi bi-arrow-return-left" aria-hidden="true"></i> Devolver
+            </button>
+          {% endif %}
+          {% if 'emitir' in acoes %}
+            <form method="post" action="{{ url_for('core.acao_emitir', revisao_id=revisao.id) }}" data-confirmar="Aprovar e emitir {{ estudo.numero }} {{ revisao.rotulo }}? Depois de emitida, a revisão não poderá mais ser alterada.">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-success" type="submit"><i class="bi bi-patch-check" aria-hidden="true"></i> Aprovar e emitir</button>
+            </form>
+          {% endif %}
+          {% if 'excluir' in acoes %}
+            <form method="post" action="{{ url_for('core.acao_excluir', revisao_id=revisao.id) }}" class="ms-auto"
+                  data-confirmar="{% if estudo.revisoes | length == 1 %}Excluir o estudo {{ estudo.numero }}?{% else %}Excluir o rascunho {{ revisao.rotulo }}?{% endif %} Esta ação não pode ser desfeita.">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-outline-secondary" type="submit"><i class="bi bi-trash" aria-hidden="true"></i> Excluir rascunho</button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+    {% endif %}
+
+    {# --------------------------------------------------- dados #}
+    <section class="card mb-4" aria-labelledby="titulo-dados">
+      <div class="card-header"><h2 class="h6 mb-0" id="titulo-dados">Dados do estudo</h2></div>
+      <div class="card-body">
+        <dl class="row mb-0 small">
+          <dt class="col-sm-4">Ferramenta</dt><dd class="col-sm-8">{{ estudo.ferramenta.nome if estudo.ferramenta else estudo.ferramenta_slug }}{% if estudo.ferramenta %} <span class="text-body-secondary">({{ estudo.ferramenta.norma }})</span>{% endif %}</dd>
+          <dt class="col-sm-4">Equipamento</dt><dd class="col-sm-8">{{ estudo.equipamento.tag }} – {{ estudo.equipamento.tipo_rotulo }}{% if estudo.equipamento.descricao %} ({{ estudo.equipamento.descricao }}){% endif %}</dd>
+          <dt class="col-sm-4">Estação</dt><dd class="col-sm-8">{{ estudo.equipamento.estacao.sigla }} – {{ estudo.equipamento.estacao.nome }}</dd>
+          <dt class="col-sm-4">Criado por</dt><dd class="col-sm-8">{{ estudo.autor.nome }} em {{ estudo.criado_em | data_hora }}</dd>
+          <dt class="col-sm-4">Versão do cálculo</dt><dd class="col-sm-8">{{ revisao.versao_calculo or '—' }}</dd>
+          {% if revisao.hash_entradas %}
+          <dt class="col-sm-4">Código de verificação</dt><dd class="col-sm-8"><code title="{{ revisao.hash_entradas }}">{{ revisao.hash_entradas[:12] }}</code></dd>
+          {% endif %}
+        </dl>
+      </div>
+    </section>
+
+    {# --------------------------------------------------- revisões #}
+    <section class="card mb-4" aria-labelledby="titulo-revisoes">
+      <div class="card-header"><h2 class="h6 mb-0" id="titulo-revisoes">Revisões</h2></div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr>
+              <th scope="col">Rev.</th><th scope="col">Status</th><th scope="col">Descrição</th>
+              <th scope="col">Elaborado</th><th scope="col">Verificado</th><th scope="col">Aprovado</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in revisoes | reverse %}
+            <tr {% if r.id == revisao.id %}class="table-active" aria-current="true"{% endif %}>
+              <td><a href="{{ url_for('core.estudo', estudo_id=estudo.id, rev=r.rev) }}">{{ r.rev }}</a></td>
+              <td>{{ badge_status(r) }}</td>
+              <td>{{ r.descricao_revisao or '—' }}</td>
+              <td class="small">{{ r.elaborador.nome }}<br><span class="text-body-secondary">{{ (r.enviado_em or r.criado_em) | data }}</span></td>
+              <td class="small">{% if r.verificador %}{{ r.verificador.nome }}<br><span class="text-body-secondary">{{ r.verificado_em | data }}</span>{% else %}—{% endif %}</td>
+              <td class="small">{% if r.aprovador %}{{ r.aprovador.nome }}<br><span class="text-body-secondary">{{ r.emitido_em | data }}</span>{% else %}—{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  {# --------------------------------------------------- histórico #}
+  {% if historico %}
+  <div class="col-12 col-xl-4">
+    <section class="card" aria-labelledby="titulo-historico">
+      <div class="card-header"><h2 class="h6 mb-0" id="titulo-historico">Histórico</h2></div>
+      <ul class="list-group list-group-flush small">
+        {% for h in historico %}
+          <li class="list-group-item">
+            <div class="d-flex justify-content-between gap-2">
+              <span class="fw-semibold">{{ rotulos_auditoria.get(h.acao, h.acao) }}{% if h.detalhes and h.detalhes.rev is defined %} · Rev {{ h.detalhes.rev }}{% endif %}</span>
+              <span class="text-body-secondary text-nowrap">{{ h.data_hora | data_hora }}</span>
+            </div>
+            <div class="text-body-secondary">{{ h.usuario.nome if h.usuario else 'Sistema' }}</div>
+            {% if h.acao == 'devolver' and h.detalhes and h.detalhes.comentario %}<div class="fst-italic">“{{ h.detalhes.comentario }}”</div>{% endif %}
+            {% if h.acao == 'recalcular_versao' %}<div>Versão {{ h.detalhes.de }} → {{ h.detalhes.para }}</div>{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+  {% endif %}
+</div>
+
+{% if 'devolver' in acoes %}
+<div class="modal fade" id="modal-devolver" tabindex="-1" aria-labelledby="modal-devolver-titulo" aria-hidden="true">
+  <div class="modal-dialog">
+    <form class="modal-content" method="post" action="{{ url_for('core.acao_devolver', revisao_id=revisao.id) }}">
+      {{ form_devolver.hidden_tag() }}
+      <div class="modal-header">
+        <h2 class="modal-title h5" id="modal-devolver-titulo">Devolver {{ revisao.rotulo }} ao autor</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+      </div>
+      <div class="modal-body">
+        {{ form_devolver.comentario.label(class="form-label") }}
+        {{ form_devolver.comentario(class="form-control", rows=5, required=True, **{"aria-describedby": "comentario-ajuda"}) }}
+        <div id="comentario-ajuda" class="form-text">Obrigatório. O autor verá este comentário.</div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-link" data-bs-dismiss="modal">Cancelar</button>
+        <button type="submit" class="btn btn-danger">Devolver</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

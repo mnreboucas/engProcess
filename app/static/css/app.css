@@ -41,3 +41,5 @@
 
 .card-ferramenta { transition: box-shadow .15s ease-in-out; }
 .card-ferramenta:hover, .card-ferramenta:focus-visible { box-shadow: var(--bs-box-shadow); }
+
+.texto-quebras { white-space: pre-line; }

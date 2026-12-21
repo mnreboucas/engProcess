@@ -55,3 +55,11 @@ def test_user_loader(app, criar_usuario):
         from app.core.models import carregar_usuario
 
         assert carregar_usuario(str(usuario.id)).email == "eng@exemplo.com"
+
+
+def test_hash_de_senha_padrao_e_scrypt(app):
+    app.config.pop("METODO_HASH_SENHA")
+    usuario = Usuario(nome="A", email="a@a")
+    usuario.definir_senha("senha-forte-123")
+    assert usuario.senha_hash.startswith("scrypt:")
+    assert usuario.verificar_senha("senha-forte-123")

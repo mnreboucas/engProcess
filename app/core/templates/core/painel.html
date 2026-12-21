@@ -1,7 +1,13 @@
 {% extends "core/base.html" %}
+{% from "core/_macros.html" import badge_status %}
 {% block titulo %}Painel{% endblock %}
 {% block conteudo %}
-<h1 class="h3 mb-4">Olá, {{ current_user.nome.split(' ')[0] }}</h1>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <h1 class="h3 mb-0">Olá, {{ current_user.nome.split(' ')[0] }}</h1>
+  {% if pode_criar and categorias %}
+    <a class="btn btn-primary" href="{{ url_for('core.novo_estudo') }}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Novo estudo</a>
+  {% endif %}
+</div>
 
 <section class="mb-5" aria-labelledby="titulo-ferramentas">
   <h2 class="h5" id="titulo-ferramentas">Ferramentas</h2>
@@ -29,13 +35,26 @@
 </section>
 
 <div class="row g-4">
-  {% for titulo, icone in [("Meus rascunhos", "pencil-square"),
-                           ("Aguardando minha verificação/aprovação", "hourglass-split"),
-                           ("Últimos emitidos", "patch-check")] %}
+  {% for titulo, icone, itens in quadros %}
     <section class="col-12 col-lg-4" aria-labelledby="painel-{{ loop.index }}">
       <div class="card h-100">
         <div class="card-header"><h2 class="h6 mb-0" id="painel-{{ loop.index }}"><i class="bi bi-{{ icone }}" aria-hidden="true"></i> {{ titulo }}</h2></div>
-        <div class="card-body text-body-secondary small">Nenhum estudo.</div>
+        {% if itens %}
+          <div class="list-group list-group-flush">
+            {% for estudo, revisao in itens %}
+              <a class="list-group-item list-group-item-action" href="{{ url_for('core.estudo', estudo_id=estudo.id, rev=revisao.rev) }}">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                  <span class="fw-semibold small">{{ estudo.numero }}</span>
+                  {{ badge_status(revisao) }}
+                </div>
+                <div class="small text-truncate">{{ estudo.titulo }}</div>
+                <div class="small text-body-secondary">{{ estudo.equipamento.rotulo }} · {{ revisao.rotulo }}</div>
+              </a>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="card-body text-body-secondary small">Nenhum estudo.</div>
+        {% endif %}
       </div>
     </section>
   {% endfor %}
