@@ -1,15 +1,25 @@
 """Telas de estudos: lista com filtros, criação, detalhe e ações do fluxo (Seções 7 e 9)."""
 
+import io
 from datetime import UTC, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from flask import abort, current_app, flash, redirect, render_template, request, url_for
+from flask import (
+    abort,
+    current_app,
+    flash,
+    redirect,
+    render_template,
+    request,
+    send_file,
+    url_for,
+)
 from flask_login import current_user
 from flask_sqlalchemy.pagination import SelectPagination
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import aliased
 
-from app.core import bp, fluxo
+from app.core import bp, fluxo, pdf
 from app.core.forms import DevolverForm, EnviarForm, FiltroEstudosForm, NovoEstudoForm
 from app.core.models import (
     STATUS_REVISAO,
@@ -19,8 +29,12 @@ from app.core.models import (
     Estudo,
     Revisao,
     Usuario,
+    registrar_auditoria,
 )
 from app.extensions import db
+from app.logging_config import obter_logger
+
+log = obter_logger("estudos")
 
 
 class PaginacaoLinhas(SelectPagination):
@@ -170,6 +184,7 @@ def _historico(estudo: Estudo) -> list[Auditoria]:
     ids_revisoes = [r.id for r in estudo.revisoes]
     return db.session.scalars(
         select(Auditoria)
+        .where(Auditoria.acao != "download_pdf")
         .where(
             or_(
                 (Auditoria.entidade == "estudo") & (Auditoria.entidade_id == estudo.id),
@@ -320,3 +335,48 @@ def acao_excluir(revisao_id: int):
         return redirect(url_for("core.estudos"))
     flash("Rascunho excluído.", "success")
     return redirect(url_for("core.estudo", estudo_id=estudo_id))
+
+
+@bp.get("/revisoes/<int:revisao_id>/pdf")
+def pdf_revisao(revisao_id: int):
+    """PDF da revisão. Emitida: serve o arquivo oficial arquivado (nunca regenera, D4).
+    Demais: gera na hora, com marca d'água de rascunho."""
+    revisao = db.get_or_404(Revisao, revisao_id)
+    if not fluxo.pode_ver_revisao(current_user, revisao):
+        abort(404)
+    nome = pdf.nome_arquivo(revisao)
+    baixar = request.args.get("baixar") == "1"
+
+    if revisao.status == "emitido":
+        caminho = pdf.caminho_absoluto(revisao.pdf_caminho) if revisao.pdf_caminho else None
+        if caminho is None or not caminho.is_file():
+            log.error(
+                "PDF oficial ausente",
+                extra={"numero": revisao.estudo.numero, "rev": revisao.rev},
+            )
+            abort(404)
+        resposta = send_file(
+            caminho, mimetype="application/pdf", as_attachment=baixar, download_name=nome
+        )
+    else:
+        resposta = send_file(
+            io.BytesIO(pdf.gerar_pdf(revisao)),
+            mimetype="application/pdf",
+            as_attachment=baixar,
+            download_name=nome,
+        )
+        resposta.headers["Cache-Control"] = "no-store"
+
+    registrar_auditoria(
+        "download_pdf",
+        usuario=current_user,
+        entidade="revisao",
+        entidade_id=revisao.id,
+        detalhes={
+            "numero": revisao.estudo.numero,
+            "rev": revisao.rev,
+            "oficial": revisao.status == "emitido",
+        },
+    )
+    db.session.commit()
+    return resposta

@@ -34,6 +34,7 @@
       {% if editavel %}
         <button type="button" class="btn btn-primary" data-salvar><i class="bi bi-floppy" aria-hidden="true"></i> Salvar entradas</button>
       {% endif %}
+      <a class="btn btn-outline-secondary" href="{{ url_for('core.pdf_revisao', revisao_id=revisao.id) }}" target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> {{ 'PDF oficial' if revisao.status == 'emitido' else 'Pré-visualizar PDF' }}</a>
       <a class="btn btn-outline-secondary" href="{{ url_for('core.estudo', estudo_id=revisao.estudo_id, rev=revisao.rev) }}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar ao estudo</a>
     {% elif current_user.tem_perfil('engenheiro') %}
       <a class="btn btn-outline-primary" href="{{ url_for('core.novo_estudo', ferramenta=ferramenta.slug) }}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Criar estudo com esta ferramenta</a>

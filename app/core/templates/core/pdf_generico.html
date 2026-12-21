@@ -1,0 +1,20 @@
+{# Usado quando a ferramenta não tem template de PDF próprio. #}
+{% extends "core/pdf_base.html" %}
+{% block calculo %}
+  <h2>Entradas</h2>
+  <table class="dados">
+    {% for chave, valor in entradas.items() %}
+      <tr><th>{{ chave }}</th><td class="entrada">{{ valor | auto if valor is number else valor }}</td></tr>
+    {% else %}
+      <tr><td>Sem entradas.</td></tr>
+    {% endfor %}
+  </table>
+  <h2>Resultados</h2>
+  <table class="dados">
+    {% for chave, valor in resultados.items() %}
+      <tr><th>{{ chave }}</th><td class="resultado">{{ valor | auto if valor is number else (valor if valor is not none else '—') }}</td></tr>
+    {% else %}
+      <tr><td>Sem resultados.</td></tr>
+    {% endfor %}
+  </table>
+{% endblock %}

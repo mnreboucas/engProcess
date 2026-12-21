@@ -263,6 +263,7 @@ def verificar(usuario: Usuario, revisao: Revisao) -> None:
     _exigir_status(revisao, "em_verificacao", acao="verificar")
     _exigir_segregacao(usuario, revisao, "verificá-la")
     revisao.status = "verificado"
+    revisao.verificador = usuario
     revisao.verificado_por = usuario.id
     revisao.verificado_em = agora_utc()
     registrar_auditoria(
@@ -295,22 +296,37 @@ def devolver(usuario: Usuario, revisao: Revisao, comentario: str) -> None:
 
 
 def emitir(usuario: Usuario, revisao: Revisao) -> None:
-    """verificado → emitido. Perfil: aprovador. Congela a revisão e grava o hash (D3, D5).
+    """verificado → emitido. Perfil: aprovador.
 
-    O PDF oficial passa a ser gerado e arquivado aqui na Fase 3 (D4).
+    Congela a revisão, grava o hash (D3, D5) e gera e arquiva o PDF oficial (D4). Se o PDF
+    falhar, nada é emitido: a exceção sobe e quem chama faz rollback.
     """
+    from app.core import pdf
+
     _exigir_perfil(usuario, "aprovador", acao="aprovar e emitir")
     _exigir_status(revisao, "verificado", acao="emitir")
-    revisao.hash_entradas = calcular_hash_entradas(revisao.entradas, revisao.versao_calculo)
-    revisao.aprovado_por = usuario.id
-    revisao.emitido_em = agora_utc()
-    revisao.status = "emitido"
+    # Sem autoflush: as consultas feitas ao montar o PDF não podem gravar `status=emitido`
+    # antes de `pdf_caminho`; tudo vai ao banco num único flush (a trava de imutabilidade
+    # recusaria gravar o caminho numa revisão que o banco já considera emitida).
+    try:
+        with db.session.no_autoflush:
+            revisao.hash_entradas = calcular_hash_entradas(revisao.entradas, revisao.versao_calculo)
+            revisao.aprovador = usuario
+            revisao.aprovado_por = usuario.id
+            revisao.emitido_em = agora_utc()
+            revisao.status = "emitido"
+            revisao.pdf_caminho = pdf.arquivar_pdf_oficial(revisao)
+    except Exception as erro:
+        log.exception("falha ao gerar o PDF oficial", extra={"numero": revisao.estudo.numero})
+        raise ErroFluxo(
+            "Não foi possível gerar o PDF oficial; a revisão não foi emitida.", status_http=500
+        ) from erro
     registrar_auditoria(
         "emitir",
         usuario=usuario,
         entidade="revisao",
         entidade_id=revisao.id,
-        detalhes=_detalhes(revisao, hash=revisao.hash_entradas),
+        detalhes=_detalhes(revisao, hash=revisao.hash_entradas, pdf=revisao.pdf_caminho),
     )
     log.info("revisão emitida", extra={"numero": revisao.estudo.numero, "rev": revisao.rev})
 

@@ -36,6 +36,10 @@ class Config:
 
     ESTUDOS_POR_PAGINA = 20
 
+    # PDFs oficiais arquivados na emissão (padrão: instance/pdfs). Logotipo opcional do cabeçalho.
+    PDF_DIR = os.environ.get("PDF_DIR")
+    LOGO_PDF = os.environ.get("LOGO_PDF")
+
     FUSO_HORARIO = os.environ.get("FUSO_HORARIO", "America/Sao_Paulo")
 
     LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO")

@@ -79,3 +79,19 @@ def formatar_entrada(valor: float | int | None) -> str:
 def formatar_g(valor: float, algarismos: int = 6) -> str:
     """Formato compacto pt-BR para substituições numéricas (`6894,76`, `1,5e-07`)."""
     return f"{valor:.{algarismos}g}".replace(".", ",")
+
+
+def formatar_auto(valor: float | int | None, algarismos: int = 6) -> str:
+    """Até ~6 algarismos significativos com milhar pt-BR (`17.904,9`, `0,00123`, `1,5e-07`)."""
+    if valor is None or (isinstance(valor, float) and math.isnan(valor)):
+        return "—"
+    absoluto = abs(valor)
+    if absoluto != 0 and (absoluto >= 1e9 or absoluto < 1e-4):
+        return f"{valor:.{algarismos - 1}e}".replace(".", ",")
+    casas = (
+        0 if absoluto == 0 else max(0, min(8, algarismos - 1 - math.floor(math.log10(absoluto))))
+    )
+    texto = formatar_numero(valor, casas)
+    if "," in texto:
+        texto = texto.rstrip("0").rstrip(",")
+    return texto

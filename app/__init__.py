@@ -41,6 +41,7 @@ def create_app(config: str | type | None = None) -> Flask:
     from app.core.models import ROTULOS_AUDITORIA
     from app.core.registry import descobrir_ferramentas, ferramentas_por_categoria
     from app.core.units import (
+        formatar_auto,
         formatar_data,
         formatar_data_hora,
         formatar_entrada,
@@ -57,6 +58,7 @@ def create_app(config: str | type | None = None) -> Flask:
     app.jinja_env.filters["data_hora"] = lambda d: formatar_data_hora(d, fuso)
     app.jinja_env.filters["numero"] = formatar_numero
     app.jinja_env.filters["entrada"] = formatar_entrada
+    app.jinja_env.filters["auto"] = formatar_auto
 
     @app.context_processor
     def contexto_global():

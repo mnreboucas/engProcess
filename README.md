@@ -4,11 +4,16 @@ Plataforma web de ferramentas de cálculo de engenharia para instalações de pr
 onshore: estudos com revisões, fluxo de emissão (rascunho → verificado → emitido) e memórias de
 cálculo em PDF. A primeira ferramenta será o dimensionamento de válvulas PV pela API Std 2000.
 
-> **Status:** Fases 1 (esqueleto) e 2 (núcleo de estudos) concluídas. Ver [Fases](#fases-de-desenvolvimento).
+> **Status:** Fases 1 a 3 (esqueleto, núcleo de estudos e serviço de PDF) concluídas. Ver [Fases](#fases-de-desenvolvimento).
 
 ## Requisitos
 
 - Python 3.12 ou superior
+- Bibliotecas de sistema do WeasyPrint (geração de PDF). No Ubuntu/Debian:
+
+  ```bash
+  sudo apt install libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0
+  ```
 - Nenhum acesso a CDN: Bootstrap 5.3 e Bootstrap Icons são servidos de `app/static/vendor/`
 
 ## Como rodar localmente
@@ -126,7 +131,33 @@ rascunho ──enviar──▶ em_verificacao ──verificar──▶ verificad
 - **Auditoria:** cada ação do fluxo e da administração gera um registro, exibido no histórico do
   estudo.
 
-O PDF oficial passa a ser gerado e arquivado na emissão a partir da Fase 3.
+## Memória de cálculo em PDF
+
+O serviço `app/core/pdf.py` gera o PDF com WeasyPrint a partir do template da ferramenta (que
+estende `core/pdf_base.html`) e de `static/css/pdf.css`. Usa a fonte DejaVu Sans, servida
+localmente.
+
+- **Formato:** A4 retrato. O cabeçalho em todas as páginas traz logotipo, título, número do
+  estudo, estação, tag e revisão. O rodapé traz data, status, versão do cálculo, código de
+  verificação (12 primeiros caracteres do hash) e "Página X de Y".
+- **Capa:** dados do estudo, quadro de revisões (as emitidas anteriores mais a atual) e assinaturas
+  (nome, CREA ou matrícula e data de cada etapa).
+- **Cálculo:** entradas e resultados (bloco `calculo` da ferramenta), seguidos de alertas,
+  verificações e passos da memória de cálculo. O texto é pesquisável e copiável.
+- **Rascunhos:** marca d'água "RASCUNHO – NÃO EMITIDO". Se a versão do cálculo for diferente da
+  atual, aparece a tarja "Calculado com versão X – versão atual Y".
+- **Emissão:** o PDF oficial é gerado e gravado em `instance/pdfs/<número>/` (ou em `PDF_DIR`) no
+  mesmo passo da emissão. Se a geração falhar, a revisão não é emitida.
+- **Download** (`/revisoes/<id>/pdf`, com `?baixar=1` para anexo): revisão emitida serve sempre o
+  arquivo gravado, que nunca é regenerado; demais revisões são geradas na hora. Todo download é
+  registrado na auditoria, mas não aparece no histórico do estudo.
+- **Nome do arquivo:** `MC-EXEMPLO-2026-0001 Rev 0 - TQ-001 - ECO JOR.pdf`, só com letras,
+  números, espaço, hífen e ponto.
+- **Sem acesso à rede:** durante a geração, o PDF só lê arquivos de `static/`, da pasta `instance/`
+  e do logotipo configurado.
+- **Logotipo:** opcional; aponte `LOGO_PDF` para um arquivo PNG ou SVG.
+- **Ferramenta sem template de PDF:** usa `core/pdf_generico.html`, que lista entradas e
+  resultados.
 
 ## Logging
 
@@ -155,7 +186,7 @@ app/ferramentas/exemplo/
 ├── calc.py          # calcular(): função pura, nunca lança exceção; VERSAO_CALCULO
 ├── tabelas.py       # constantes com a fonte (tabela, equação, norma) comentada
 ├── views.py         # telas `index` e `revisao`
-├── templates/exemplo/form.html
+├── templates/exemplo/form.html  # tela; templates/exemplo/pdf.html: bloco `calculo` do PDF
 ├── static/exemplo.js
 └── tests/test_calc.py
 ```
@@ -196,7 +227,7 @@ restauração testados).
 |---|---|---|
 | 1 | Esqueleto: factory, config, banco, migrações, login, layout base, painel, `criar-admin`, logging | ✅ Concluída |
 | 2 | Núcleo de estudos: estações, equipamentos, estudos, revisões, fluxo de status, auditoria | ✅ Concluída |
-| 3 | Serviço de PDF base | Pendente |
+| 3 | Serviço de PDF base | ✅ Concluída |
 | 4 | Ferramenta API 2000 | Pendente |
 | 5 | Exportação JSON/Excel, importação CSV, busca, estudo de exemplo | Pendente |
 | 6 | Deploy na Oracle Cloud | Pendente |

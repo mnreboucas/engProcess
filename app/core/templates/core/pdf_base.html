@@ -1,0 +1,153 @@
+{#
+  Base das memórias de cálculo em PDF (Seção 8). A ferramenta estende este template e
+  preenche o bloco `calculo` (entradas e resultados); passos, alertas e verificações vêm daqui.
+#}
+{%- macro rotulo_status(r) -%}{{ r.status_rotulo }}{%- endmacro -%}
+{%- macro pessoa(usuario, data) -%}
+  {%- if usuario -%}
+    <div class="nome">{{ usuario.nome }}</div>
+    <div>{% if usuario.registro_profissional %}CREA {{ usuario.registro_profissional }}{% elif usuario.matricula %}Matrícula {{ usuario.matricula }}{% else %}&nbsp;{% endif %}</div>
+    <div>{{ data | data if data else '—' }}</div>
+  {%- else -%}
+    <div class="vazio">Pendente</div><div>&nbsp;</div><div>&nbsp;</div>
+  {%- endif -%}
+{%- endmacro -%}
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>{{ estudo.numero }} Rev {{ revisao.rev }} – {{ titulo }}</title>
+  <meta name="author" content="{{ revisao.elaborador.nome }}">
+  <meta name="description" content="{{ estudo.titulo }}">
+  <meta name="keywords" content="{{ estudo.numero }}, {{ equipamento.tag }}, {{ estacao.sigla }}">
+  <meta name="generator" content="engProcess">
+</head>
+<body>
+
+<header class="cabecalho">
+  <table>
+    <tr>
+      <td class="logo">{% if logo %}<img src="{{ logo }}" alt="">{% else %}<span class="marca">engProcess</span>{% endif %}</td>
+      <td><div class="titulo">{{ titulo }}</div><div>{{ estudo.titulo }}</div></td>
+      <td class="ident">
+        <div><strong>{{ estudo.numero }}</strong> · Rev {{ revisao.rev }}</div>
+        <div>{{ estacao.sigla }} · {{ equipamento.tag }}</div>
+      </td>
+    </tr>
+  </table>
+</header>
+
+<footer class="rodape">
+  {% if emitido %}Emitido em {{ revisao.emitido_em | data }}{% else %}Gerado em {{ gerado_em | data_hora }} · NÃO EMITIDO{% endif %}
+  · Status: {{ rotulo_status(revisao) }}
+  · Cálculo v{{ revisao.versao_calculo or '—' }}
+  · Código de verificação: <span class="mono">{{ codigo_verificacao }}</span>
+</footer>
+
+{% if not emitido %}<div class="marca-dagua">RASCUNHO – NÃO EMITIDO</div>{% endif %}
+
+{# ------------------------------------------------------------------ capa #}
+<section class="capa">
+  <h1>{{ titulo }}</h1>
+  <p class="subtitulo">{{ estudo.titulo }}</p>
+
+  {% if versao_divergente %}
+    <div class="tarja tarja-aviso">
+      <strong>Calculado com versão {{ revisao.versao_calculo }} – versão atual {{ versao_atual }}.</strong>
+      Os resultados podem diferir dos obtidos com a versão atual do cálculo.
+    </div>
+  {% endif %}
+  {% if not emitido %}
+    <div class="tarja tarja-perigo">
+      <strong>Documento não emitido</strong> ({{ rotulo_status(revisao) | lower }}). Não use para fins oficiais.
+    </div>
+  {% endif %}
+
+  <h2>Dados do estudo</h2>
+  <table class="dados">
+    <tr><th>Número do estudo</th><td>{{ estudo.numero }}</td></tr>
+    <tr><th>Revisão</th><td>Rev {{ revisao.rev }} – {{ rotulo_status(revisao) }}</td></tr>
+    <tr><th>Estação</th><td>{{ estacao.sigla }} – {{ estacao.nome }}{% if estacao.polo %} (polo {{ estacao.polo }}){% endif %}</td></tr>
+    <tr><th>Equipamento</th><td>{{ equipamento.tag }} – {{ equipamento.tipo_rotulo }}{% if equipamento.descricao %} ({{ equipamento.descricao }}){% endif %}</td></tr>
+    <tr><th>Ferramenta</th><td>{{ ferramenta.nome if ferramenta else estudo.ferramenta_slug }}</td></tr>
+    <tr><th>Norma de referência</th><td>{{ ferramenta.norma if ferramenta else '—' }}</td></tr>
+    <tr><th>Versão do cálculo</th><td>{{ revisao.versao_calculo or '—' }}</td></tr>
+    <tr><th>Código de verificação</th><td class="mono">{{ codigo_verificacao }}{% if not emitido %} (provisório){% endif %}</td></tr>
+  </table>
+
+  <h2>Quadro de revisões</h2>
+  <table class="grade">
+    <thead>
+      <tr><th>Rev.</th><th>Data</th><th>Descrição</th><th>Elaborado</th><th>Verificado</th><th>Aprovado</th></tr>
+    </thead>
+    <tbody>
+      {% for r in quadro_revisoes %}
+      <tr {% if r.id == revisao.id %}class="atual"{% endif %}>
+        <td>{{ r.rev }}</td>
+        <td>{{ (r.emitido_em or r.enviado_em or r.criado_em) | data }}</td>
+        <td>{{ r.descricao_revisao or ('Emissão inicial' if r.rev == 0 else '—') }}</td>
+        <td>{{ r.elaborador.nome }}</td>
+        <td>{{ r.verificador.nome if r.verificador else '—' }}</td>
+        <td>{{ r.aprovador.nome if r.aprovador else '—' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h2>Assinaturas – Rev {{ revisao.rev }}</h2>
+  <table class="assinaturas">
+    <tr>
+      <td><div class="papel">Elaborado</div><div class="linha">{{ pessoa(revisao.elaborador, revisao.enviado_em) }}</div></td>
+      <td><div class="papel">Verificado</div><div class="linha">{{ pessoa(revisao.verificador, revisao.verificado_em) }}</div></td>
+      <td><div class="papel">Aprovado</div><div class="linha">{{ pessoa(revisao.aprovador, revisao.emitido_em) }}</div></td>
+    </tr>
+  </table>
+</section>
+
+{# ------------------------------------------------------------------ cálculo #}
+<section class="calculo">
+  {% block calculo %}{% endblock %}
+
+  {% if alertas %}
+    <h2>Alertas</h2>
+    {% for a in alertas %}
+      <div class="alerta alerta-{{ a.nivel }}">
+        <strong>{{ {'info': 'Informação', 'warning': 'Atenção', 'danger': 'Crítico', 'erro': 'Erro'}.get(a.nivel, a.nivel) }}:</strong>
+        {{ a.mensagem }}
+        {% if a.referencia %}<div class="ref">{{ a.referencia }}</div>{% endif %}
+      </div>
+    {% endfor %}
+  {% endif %}
+
+  {% if verificacoes %}
+    <h2>Verificações</h2>
+    <table class="grade">
+      <thead><tr><th>Item</th><th>Critério</th><th>Status</th><th class="num">%</th></tr></thead>
+      <tbody>
+        {% for v in verificacoes %}
+        <tr>
+          <td>{{ v.item }}</td>
+          <td>{{ v.criterio }}</td>
+          <td class="status-{{ (v.status or '') | lower | replace('ã', 'a') | replace(' ', '-') }}">{{ v.status }}</td>
+          <td class="num">{{ v.percentual | numero(1) if v.percentual is not none else '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+
+  {% if passos %}
+    <h2>Memória de cálculo</h2>
+    {% for p in passos %}
+      <div class="passo">
+        <div class="titulo-passo">{{ loop.index }}. {{ p.titulo }}</div>
+        {% if p.equacao %}<div class="equacao">{{ p.equacao }}</div>{% endif %}
+        {% if p.substituicao %}<div class="substituicao">{{ p.substituicao }}</div>{% endif %}
+        <div class="valor">= {{ p.resultado | auto if p.resultado is number else p.resultado }} {{ p.unidade or '' }}</div>
+        {% if p.referencia %}<div class="ref">Referência: {{ p.referencia }}</div>{% endif %}
+      </div>
+    {% endfor %}
+  {% endif %}
+</section>
+</body>
+</html>

@@ -19,6 +19,15 @@
         {% if 'editar' in acoes %}<i class="bi bi-pencil" aria-hidden="true"></i> Editar entradas{% else %}<i class="bi bi-eye" aria-hidden="true"></i> Ver cálculo{% endif %}
       </a>
     {% endif %}
+    {% if revisao.status == 'emitido' %}
+      <a class="btn btn-success" href="{{ url_for('core.pdf_revisao', revisao_id=revisao.id) }}" target="_blank" rel="noopener">
+        <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> PDF oficial
+      </a>
+    {% else %}
+      <a class="btn btn-outline-secondary" href="{{ url_for('core.pdf_revisao', revisao_id=revisao.id) }}" target="_blank" rel="noopener">
+        <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Pré-visualizar PDF
+      </a>
+    {% endif %}
     {% if 'nova_revisao' in acoes %}
       <form method="post" action="{{ url_for('core.acao_nova_revisao', estudo_id=estudo.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

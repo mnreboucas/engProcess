@@ -8,8 +8,9 @@ SENHA = "senha-forte-123"
 
 
 @pytest.fixture
-def app():
+def app(tmp_path):
     app = create_app("teste")
+    app.config["PDF_DIR"] = str(tmp_path / "pdfs")
     with app.app_context():
         db.create_all()
         limiter.reset()

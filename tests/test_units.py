@@ -88,3 +88,22 @@ def test_formatar_g():
     assert formatar_g(6894.757293168) == "6894,76"
     assert formatar_g(2.5) == "2,5"
     assert formatar_g(1.5e-7) == "1,5e-07"
+
+
+@pytest.mark.parametrize(
+    ("valor", "esperado"),
+    [
+        (17904.889, "17.904,9"),
+        (100.0, "100"),
+        (12.10630875, "12,1063"),
+        (0.00123456, "0,00123456"),
+        (0, "0"),
+        (1.5e-7, "1,50000e-07"),
+        (None, "—"),
+        (-2.5, "-2,5"),
+    ],
+)
+def test_formatar_auto(valor, esperado):
+    from app.core.units import formatar_auto
+
+    assert formatar_auto(valor) == esperado

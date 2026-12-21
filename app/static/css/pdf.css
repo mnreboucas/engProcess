@@ -1,0 +1,105 @@
+/* Memória de cálculo em PDF (WeasyPrint). Mesmas cores da interface (Seção 8). */
+
+@font-face { font-family: "DejaVu Sans"; src: url("../fonts/DejaVuSans.ttf"); font-weight: normal; }
+@font-face { font-family: "DejaVu Sans"; src: url("../fonts/DejaVuSans-Bold.ttf"); font-weight: bold; }
+@font-face { font-family: "DejaVu Sans Mono"; src: url("../fonts/DejaVuSansMono.ttf"); }
+
+:root {
+  --primaria: #0d6efd;
+  --entrada: #fff2cc;
+  --resultado: #ddebf7;
+  --borda: #adb5bd;
+  --suave: #6c757d;
+  --sucesso: #198754;
+  --perigo: #dc3545;
+  --aviso: #ffc107;
+  --info: #0dcaf0;
+}
+
+@page {
+  size: A4 portrait;
+  margin: 20mm;
+  @top-center { content: element(cabecalho); width: 100%; vertical-align: bottom; padding-bottom: 2mm; }
+  @bottom-left { content: element(rodape); width: 75%; vertical-align: top; padding-top: 2mm; }
+  @bottom-right {
+    content: "Página " counter(page) " de " counter(pages);
+    font-family: "DejaVu Sans", sans-serif; font-size: 7.5pt; color: var(--suave);
+    vertical-align: top; padding-top: 2mm;
+  }
+}
+
+html { font-family: "DejaVu Sans", sans-serif; font-size: 9pt; color: #212529; line-height: 1.35; }
+body { margin: 0; }
+h1 { font-size: 16pt; color: var(--primaria); margin: 0 0 4mm; }
+h2 { font-size: 11pt; color: var(--primaria); border-bottom: 0.6pt solid var(--primaria);
+     padding-bottom: 1mm; margin: 6mm 0 3mm; break-after: avoid; }
+h3 { font-size: 9.5pt; margin: 4mm 0 2mm; break-after: avoid; }
+p { margin: 0 0 2mm; }
+code, .mono { font-family: "DejaVu Sans Mono", monospace; font-size: 8pt; }
+
+/* ------------------------------------------------ cabeçalho e rodapé (running elements) */
+.cabecalho { position: running(cabecalho); font-size: 7.5pt; }
+.cabecalho table { width: 100%; border-collapse: collapse; border-bottom: 0.8pt solid var(--primaria); }
+.cabecalho td { padding: 0 0 1mm; vertical-align: bottom; }
+.cabecalho .logo img { max-height: 9mm; max-width: 35mm; }
+.cabecalho .marca { font-weight: bold; color: var(--primaria); font-size: 10pt; }
+.cabecalho .titulo { font-weight: bold; font-size: 8.5pt; }
+.cabecalho .ident { text-align: right; white-space: nowrap; }
+.rodape { position: running(rodape); font-size: 7pt; color: var(--suave); }
+
+/* ------------------------------------------------ marca d'água e tarjas */
+.marca-dagua {
+  position: fixed; top: 115mm; left: -25mm; width: 220mm;
+  transform: rotate(-35deg); text-align: center; white-space: nowrap;
+  font-size: 34pt; font-weight: bold; color: rgba(220, 53, 69, 0.13);
+  letter-spacing: 2pt; z-index: -1;
+}
+.tarja { border: 0.8pt solid; border-radius: 1.5mm; padding: 2mm 3mm; margin: 0 0 4mm; }
+.tarja-aviso { background: #fff3cd; border-color: #ffda6a; }
+.tarja-perigo { background: #f8d7da; border-color: #f1aeb5; }
+
+/* ------------------------------------------------ tabelas */
+table.dados, table.grade { width: 100%; border-collapse: collapse; margin-bottom: 3mm; }
+table.dados th { text-align: left; width: 32%; font-weight: bold; padding: 1mm 2mm;
+                 background: #f1f3f5; border: 0.5pt solid var(--borda); }
+table.dados td { padding: 1mm 2mm; border: 0.5pt solid var(--borda); }
+table.grade th { background: #e9ecef; text-align: left; padding: 1.2mm 1.5mm;
+                 border: 0.5pt solid var(--borda); font-size: 8pt; }
+table.grade td { padding: 1.2mm 1.5mm; border: 0.5pt solid var(--borda); vertical-align: top; }
+table.grade tr { break-inside: avoid; }
+thead { display: table-header-group; }
+.num { text-align: right; white-space: nowrap; }
+.entrada { background: var(--entrada); }
+.resultado { background: var(--resultado); font-weight: bold; }
+.atual { background: #f8f9fa; }
+
+/* ------------------------------------------------ capa */
+.capa { break-after: page; }
+.capa .subtitulo { color: var(--suave); margin-top: -2mm; margin-bottom: 5mm; }
+.assinaturas { width: 100%; border-collapse: collapse; margin-top: 4mm; }
+.assinaturas td { width: 33.3%; border: 0.5pt solid var(--borda); padding: 2mm; vertical-align: top; }
+.assinaturas .papel { font-size: 7.5pt; text-transform: uppercase; color: var(--suave); }
+.assinaturas .linha { border-top: 0.5pt solid #212529; margin-top: 10mm; padding-top: 1mm; }
+.assinaturas .nome { font-weight: bold; }
+.assinaturas .vazio { color: var(--suave); }
+
+/* ------------------------------------------------ memória de cálculo */
+.passo { border: 0.5pt solid var(--borda); border-radius: 1.5mm; padding: 2mm 3mm; margin-bottom: 2.5mm;
+         break-inside: avoid; }
+.passo .titulo-passo { font-weight: bold; }
+.passo .equacao { font-family: "DejaVu Sans Mono", monospace; font-size: 8.5pt; margin-top: 1mm; }
+.passo .substituicao { font-family: "DejaVu Sans Mono", monospace; font-size: 8pt; color: #495057; }
+.passo .valor { display: inline-block; background: var(--resultado); border-radius: 1mm;
+                padding: 0.5mm 2mm; margin-top: 1mm; font-weight: bold; }
+.passo .ref { font-size: 7.5pt; color: var(--suave); margin-top: 1mm; }
+
+.alerta { border-left: 2mm solid; padding: 1.5mm 3mm; margin-bottom: 2mm; break-inside: avoid; }
+.alerta-info { border-color: var(--info); background: #cff4fc; }
+.alerta-warning { border-color: var(--aviso); background: #fff3cd; }
+.alerta-danger, .alerta-erro { border-color: var(--perigo); background: #f8d7da; }
+.alerta .ref { font-size: 7.5pt; color: var(--suave); }
+
+.status-atende { color: var(--sucesso); font-weight: bold; }
+.status-nao-atende { color: var(--perigo); font-weight: bold; }
+.status-pendente { color: #997404; font-weight: bold; }
+.destaque { font-size: 13pt; }

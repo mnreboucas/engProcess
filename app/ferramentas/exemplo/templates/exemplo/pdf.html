@@ -1,0 +1,19 @@
+{% extends "core/pdf_base.html" %}
+{% block calculo %}
+  {% set rotulos = {'pressao': 'Pressão', 'temperatura': 'Temperatura', 'vazao': 'Vazão volumétrica'} %}
+  <h2>Entradas</h2>
+  <table class="dados">
+    <tr><th>Grandeza</th><td class="entrada">{{ rotulos.get(entradas.grandeza, entradas.grandeza) }}</td></tr>
+    <tr><th>Valor</th><td class="entrada">{{ entradas.valor | auto }} {{ entradas.de }}</td></tr>
+    <tr><th>Converter para</th><td class="entrada">{{ entradas.para }}</td></tr>
+  </table>
+  <h2>Resultado</h2>
+  <table class="dados">
+    <tr>
+      <th>Valor convertido</th>
+      <td class="resultado destaque">
+        {% if resultados.valor_convertido is not none %}{{ resultados.valor_convertido | auto }} {{ resultados.unidade }}{% else %}—{% endif %}
+      </td>
+    </tr>
+  </table>
+{% endblock %}

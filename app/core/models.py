@@ -93,6 +93,7 @@ ROTULOS_AUDITORIA = {
     "nova_revisao": "Nova revisão",
     "excluir_revisao": "Rascunho excluído",
     "excluir_estudo": "Estudo excluído",
+    "download_pdf": "PDF baixado",
 }
 
 
