@@ -1,0 +1,342 @@
+{% extends "core/ferramenta/base.html" %}
+{#
+  Ferramenta API 2000 – abas da Seção 14.3. Nomes dos campos seguem o JSON de entradas:
+  identificacao.*, entradas.*, dispositivos.N.*, checklist.N.*, premissas.
+#}
+
+{%- macro sn(nome, valor, id, descricao="", vazio=False) -%}
+<select id="{{ id }}" name="{{ nome }}" class="form-select campo-entrada" {% if descricao %}aria-describedby="{{ descricao }}"{% endif %}>
+  {% if vazio %}<option value="" {% if valor is none %}selected{% endif %}>—</option>{% endif %}
+  <option value="S" {% if valor == 'S' %}selected{% endif %}>Sim</option>
+  <option value="N" {% if valor == 'N' %}selected{% endif %}>Não</option>
+</select>
+{%- endmacro -%}
+
+{%- macro campo_tanque(c) -%}
+{% set id = 'entradas-' ~ c.id %}
+{% set valor = e.entradas[c.id] %}
+<div class="col-12 col-sm-6 mb-3">
+  <label for="{{ id }}" class="form-label d-flex align-items-center gap-1 mb-1">
+    <span>{{ c.rotulo }}</span>
+    <button type="button" class="btn btn-link p-0 lh-1 text-body-secondary" tabindex="0"
+            data-bs-toggle="tooltip" data-bs-title="{{ c.ajuda }}{% if c.referencia %} ({{ c.referencia }}){% endif %}"
+            aria-label="Ajuda: {{ c.rotulo }}" aria-describedby="ajuda-{{ id }}">
+      <i class="bi bi-info-circle" aria-hidden="true"></i>
+    </button>
+  </label>
+  {% if c.tipo == 'sn' %}
+    {{ sn('entradas.' ~ c.id, valor, id, 'ajuda-' ~ id ~ ' erro-' ~ id) }}
+  {% elif c.tipo == 'select_f' %}
+    <select id="{{ id }}" name="entradas.{{ c.id }}" class="form-select campo-entrada" aria-describedby="ajuda-{{ id }} erro-{{ id }}">
+      {% for chave, (rotulo, fator) in t.TABELA_9.items() %}
+        <option value="{{ chave }}" {% if valor == chave %}selected{% endif %}>{{ rotulo }} – F = {{ fator | entrada }}</option>
+      {% endfor %}
+    </select>
+  {% else %}
+    <div class="input-group has-validation">
+      <input id="{{ id }}" name="entradas.{{ c.id }}" type="text" inputmode="decimal" data-tipo="numero"
+             class="form-control campo-entrada" value="{{ valor | entrada }}"
+             {% if valor is none %}placeholder="vazio"{% endif %}
+             aria-describedby="ajuda-{{ id }} erro-{{ id }}">
+      {% if c.unidade not in ('–', 'S/N') %}<span class="input-group-text">{{ c.unidade }}</span>{% endif %}
+      <div id="erro-{{ id }}" class="invalid-feedback" data-erro-para="entradas.{{ c.id }}" role="alert"></div>
+    </div>
+  {% endif %}
+  <div id="ajuda-{{ id }}" class="form-text">{{ c.ajuda }}</div>
+  {% if c.tipo != 'numero' %}<div id="erro-{{ id }}" class="invalid-feedback d-block" data-erro-para="entradas.{{ c.id }}" role="alert"></div>{% endif %}
+</div>
+{%- endmacro -%}
+
+{%- macro campo_disp(i, d, nome, rotulo, unidade="", tipo="numero", classe="col-6 col-md-4 col-xl-3") -%}
+{% set id = 'disp-' ~ i ~ '-' ~ nome %}
+<div class="{{ classe }} mb-2">
+  <label for="{{ id }}" class="form-label small mb-1" data-rotulo-para="{{ nome }}">{{ rotulo }}</label>
+  {% if tipo == 'texto' %}
+    <input id="{{ id }}" name="dispositivos.{{ i }}.{{ nome }}" type="text" class="form-control form-control-sm campo-entrada"
+           value="{{ d[nome] if d else '' }}" aria-describedby="erro-{{ id }}" {% if nome == 'tag' %}required{% endif %}>
+  {% elif tipo == 'sn' %}
+    {{ sn('dispositivos.' ~ i ~ '.' ~ nome, d[nome] if d else 'N', id, 'erro-' ~ id) | replace('form-select ', 'form-select form-select-sm ') }}
+  {% elif tipo == 'tipo' %}
+    <select id="{{ id }}" name="dispositivos.{{ i }}.{{ nome }}" class="form-select form-select-sm campo-entrada" aria-describedby="erro-{{ id }}">
+      {% for chave, r in t.TIPOS_DISPOSITIVO.items() %}<option value="{{ chave }}" {% if d and d[nome] == chave %}selected{% endif %}>{{ r }}</option>{% endfor %}
+    </select>
+  {% elif tipo == 'base' %}
+    <select id="{{ id }}" name="dispositivos.{{ i }}.{{ nome }}" class="form-select form-select-sm campo-entrada" aria-describedby="erro-{{ id }}">
+      {% for chave, (r, fator) in t.BASES_CURVA.items() %}<option value="{{ chave }}" {% if d and d[nome] == chave %}selected{% endif %}>{{ r }}</option>{% endfor %}
+    </select>
+  {% else %}
+    <div class="input-group input-group-sm has-validation">
+      <input id="{{ id }}" name="dispositivos.{{ i }}.{{ nome }}" type="text" inputmode="decimal" data-tipo="numero"
+             class="form-control campo-entrada" value="{{ (d[nome] if d else none) | entrada }}" aria-describedby="erro-{{ id }}">
+      {% if unidade %}<span class="input-group-text">{{ unidade }}</span>{% endif %}
+    </div>
+  {% endif %}
+  <div id="erro-{{ id }}" class="invalid-feedback d-block small" data-erro-para="dispositivos.{{ i }}.{{ nome }}" role="alert"></div>
+</div>
+{%- endmacro -%}
+
+{%- macro cartao_dispositivo(i, d) -%}
+<div class="card mb-3" data-dispositivo>
+  <div class="card-header d-flex align-items-center gap-2">
+    <h3 class="h6 mb-0 me-auto">Dispositivo <span data-numero-dispositivo>{{ i + 1 if i is number else '' }}</span>
+      <span class="text-body-secondary" data-tag-dispositivo>{{ d.tag }}</span></h3>
+    <span class="badge text-bg-secondary" data-status-dispositivo>—</span>
+    <button type="button" class="btn btn-sm btn-outline-danger" data-remover-dispositivo aria-label="Remover dispositivo">
+      <i class="bi bi-trash" aria-hidden="true"></i><span class="d-none d-sm-inline"> Remover</span>
+    </button>
+  </div>
+  <div class="card-body pb-1">
+    <div class="row g-2">
+      {{ campo_disp(i, d, 'tag', 'Tag', tipo='texto') }}
+      {{ campo_disp(i, d, 'tipo', 'Tipo', tipo='tipo') }}
+      {{ campo_disp(i, d, 'fabricante', 'Fabricante / modelo', tipo='texto') }}
+      {{ campo_disp(i, d, 'dn', 'DN', 'pol') }}
+    </div>
+    <div class="row g-2">
+      {{ campo_disp(i, d, 'set_pressao', 'Set pressão', 'mbar') }}
+      {{ campo_disp(i, d, 'p_alivio', 'Pressão de alívio', 'mbar') }}
+      {{ campo_disp(i, d, 'cap_pressao', 'Capacidade de pressão (base da curva)') }}
+      {{ campo_disp(i, d, 'base_curva', 'Base da curva', tipo='base') }}
+    </div>
+    <div class="row g-2">
+      {{ campo_disp(i, d, 'set_vacuo', 'Set vácuo', 'mbar') }}
+      {{ campo_disp(i, d, 'v_alivio', 'Vácuo de alívio', 'mbar') }}
+      {{ campo_disp(i, d, 'cap_vacuo', 'Capacidade de vácuo (base da curva)') }}
+      {{ campo_disp(i, d, 'corta_chamas', 'Corta-chamas integrado/testado?', tipo='sn') }}
+    </div>
+    <p class="small text-body-secondary mb-2">
+      Capacidades em Nm³/h: <span data-cap-convertida>—</span>
+    </p>
+    <details class="mb-2" {% if d and d.amin is not none %}open{% endif %}>
+      <summary class="small">Estimativa sem curva do fabricante (Eq. 25)</summary>
+      <div class="row g-2 mt-1">
+        {{ campo_disp(i, d, 'amin', 'Amin', 'cm²') }}
+        {{ campo_disp(i, d, 'k', 'K (triagem: 0,5)') }}
+        {{ campo_disp(i, d, 'p_alivio_est', 'Pressão de alívio', 'mbar') }}
+        {{ campo_disp(i, d, 'patm', 'Patm', 'kPa') }}
+        {{ campo_disp(i, d, 'tin', 'Tin', '°C') }}
+      </div>
+      <p class="small mb-1">Estimativa: <span class="campo-resultado px-1 rounded" data-estimativa>—</span></p>
+      <p class="small text-body-secondary mb-0">{{ t.AVISO_EQ25 }}</p>
+    </details>
+  </div>
+</div>
+{%- endmacro -%}
+
+{% block corpo %}
+{% call form_calculadora() %}
+{% set abas = [
+  ('identificacao', 'Identificação', 'card-text'),
+  ('tanque', 'Tanque e processo', 'cylinder'),
+  ('resultados', 'Resultados', 'calculator'),
+  ('dispositivos', 'Dispositivos', 'sliders'),
+  ('avaliacao', 'Avaliação', 'clipboard-check'),
+  ('cenarios', 'Outros cenários', 'list-check'),
+  ('premissas', 'Premissas', 'journal-text'),
+] %}
+<ul class="nav nav-tabs flex-nowrap overflow-x-auto overflow-y-hidden" role="tablist">
+  {% for chave, rotulo, icone in abas %}
+  <li class="nav-item" role="presentation">
+    <button class="nav-link text-nowrap {% if loop.index == 2 %}active{% endif %}" id="aba-{{ chave }}" data-bs-toggle="tab"
+            data-bs-target="#painel-{{ chave }}" type="button" role="tab" aria-controls="painel-{{ chave }}"
+            aria-selected="{{ 'true' if loop.index == 2 else 'false' }}">
+      <i class="bi bi-{{ icone }}" aria-hidden="true"></i> {{ rotulo }}
+      {% if chave == 'avaliacao' %}<span class="badge text-bg-secondary ms-1" data-resumo-avaliacao>—</span>{% endif %}
+      {% if chave == 'resultados' %}<span class="badge text-bg-warning ms-1 d-none" data-contagem-alertas></span>{% endif %}
+    </button>
+  </li>
+  {% endfor %}
+</ul>
+
+<div class="tab-content border border-top-0 rounded-bottom p-3 bg-body mb-3">
+
+  {# ---------------------------------------------------------------- 1. Identificação #}
+  <div class="tab-pane fade" id="painel-identificacao" role="tabpanel" aria-labelledby="aba-identificacao" tabindex="0">
+    <div class="row">
+      {% for nome, rotulo, classe in [
+        ('estacao', 'Estação', 'col-12 col-md-4'), ('tag', 'Tag do tanque', 'col-12 col-md-4'),
+        ('responsavel', 'Responsável', 'col-12 col-md-4'), ('descricao', 'Descrição', 'col-12 col-md-8'),
+        ('data', 'Data', 'col-12 col-md-4')] %}
+      <div class="{{ classe }} mb-3">
+        <label for="ident-{{ nome }}" class="form-label">{{ rotulo }}</label>
+        <input id="ident-{{ nome }}" name="identificacao.{{ nome }}" type="text" class="form-control campo-entrada"
+               value="{{ e.identificacao[nome] }}" aria-describedby="erro-ident-{{ nome }}"
+               {% if nome == 'data' %}placeholder="dd/mm/aaaa"{% endif %}>
+        <div id="erro-ident-{{ nome }}" class="invalid-feedback" data-erro-para="identificacao.{{ nome }}" role="alert"></div>
+      </div>
+      {% endfor %}
+      {% if revisao %}
+      <div class="col-12 col-md-4 mb-3">
+        <label for="ident-rev" class="form-label">Revisão</label>
+        <input id="ident-rev" type="text" class="form-control" value="{{ revisao.rotulo }}" readonly>
+      </div>
+      {% endif %}
+      <div class="col-12 mb-3">
+        <label for="ident-observacoes" class="form-label">Observações</label>
+        <textarea id="ident-observacoes" name="identificacao.observacoes" rows="3" class="form-control campo-entrada"
+                  aria-describedby="ajuda-ident-observacoes erro-ident-observacoes">{{ e.identificacao.observacoes }}</textarea>
+        <div id="ajuda-ident-observacoes" class="form-text">Aparecem na conclusão da memória de cálculo.</div>
+        <div id="erro-ident-observacoes" class="invalid-feedback" data-erro-para="identificacao.observacoes" role="alert"></div>
+      </div>
+    </div>
+  </div>
+
+  {# ---------------------------------------------------------------- 2. Tanque e processo #}
+  <div class="tab-pane fade show active" id="painel-tanque" role="tabpanel" aria-labelledby="aba-tanque" tabindex="0">
+    <div class="row g-3">
+      {% for grupo in grupos %}
+      <div class="col-12 col-xl-6">
+        <section class="card h-100" aria-labelledby="grupo-{{ loop.index }}">
+          <div class="card-header"><h2 class="h6 mb-0" id="grupo-{{ loop.index }}">{{ grupo }}</h2></div>
+          <div class="card-body pb-0"><div class="row">
+            {% for c in campos if c.grupo == grupo %}{{ campo_tanque(c) }}{% endfor %}
+          </div></div>
+        </section>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  {# ---------------------------------------------------------------- 3. Resultados #}
+  <div class="tab-pane fade" id="painel-resultados" role="tabpanel" aria-labelledby="aba-resultados" tabindex="0">
+    <div class="row g-3 mb-3">
+      {% for chave, rotulo, icone in [('insp_projeto', 'Inspiração (vácuo)', 'arrow-down-circle'),
+                                     ('exp_projeto', 'Expiração (pressão)', 'arrow-up-circle'),
+                                     ('q_fogo', 'Emergência por fogo', 'fire')] %}
+      <div class="col-12 col-md-4">
+        <div class="card text-center h-100">
+          <div class="card-body">
+            <p class="small text-body-secondary mb-1"><i class="bi bi-{{ icone }}" aria-hidden="true"></i> {{ rotulo }}</p>
+            <p class="fs-3 mb-0"><span class="campo-resultado px-2 rounded" data-resultado="{{ chave }}" data-casas="1">—</span></p>
+            <p class="small mb-0">Nm³/h</p>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="row g-3">
+      <div class="col-12 col-xl-6">
+        <h2 class="h6">Respiro normal: método geral × Anexo A</h2>
+        <div class="table-responsive">
+        <table class="table table-sm align-middle">
+          <thead><tr><th scope="col">Nm³/h</th><th scope="col" class="text-end">Geral</th><th scope="col" class="text-end">Anexo A</th><th scope="col" class="text-end">Projeto</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Inspiração</th>
+              <td class="text-end"><span data-resultado="insp_geral" data-casas="2"></span></td>
+              <td class="text-end"><span data-resultado="insp_anexo_a" data-casas="2"></span></td>
+              <td class="text-end fw-semibold"><span class="campo-resultado px-1 rounded" data-resultado="insp_projeto" data-casas="2"></span></td></tr>
+            <tr><th scope="row">Expiração</th>
+              <td class="text-end"><span data-resultado="exp_geral" data-casas="2"></span></td>
+              <td class="text-end"><span data-resultado="exp_anexo_a" data-casas="2"></span></td>
+              <td class="text-end fw-semibold"><span class="campo-resultado px-1 rounded" data-resultado="exp_projeto" data-casas="2"></span></td></tr>
+          </tbody>
+        </table>
+        </div>
+        <p class="small text-body-secondary">O valor de projeto é o maior dos dois métodos (critério conservador).</p>
+      </div>
+      <div class="col-12 col-xl-6">
+        <h2 class="h6">Grandezas intermediárias</h2>
+        <dl class="row small mb-0">
+          {% for chave, rotulo, un, casas in [
+            ('ATWS', 'Área molhada ATWS', 'm²', 2), ('Vtk', 'Volume Vtk', 'm³', 2),
+            ('Y', 'Fator Y', '', 2), ('C', 'Fator C', '', 1),
+            ('VOT', 'Expiração térmica VOT', 'Nm³/h', 2), ('VIT', 'Inspiração térmica VIT', 'Nm³/h', 2),
+            ('Q', 'Calor de fogo Q', 'W', 0), ('q_tabela7', 'Tabela 7 (verificação)', 'Nm³/h', 1),
+            ('P_teto_mbar', 'Pressão do peso do teto', 'mbar', 2), ('P_lim_mbar', 'Limite de pressão', 'mbar', 2),
+            ('V_lim_mbar', 'Limite de vácuo', 'mbar', 2)] %}
+          <dt class="col-7 fw-normal">{{ rotulo }}</dt>
+          <dd class="col-5 text-end mb-1"><span data-resultado="{{ chave }}" data-casas="{{ casas }}">—</span> {{ un }}</dd>
+          {% endfor %}
+        </dl>
+      </div>
+    </div>
+
+    <h2 class="h6 mt-3">Alertas</h2>
+    <div data-alertas aria-live="polite"></div>
+
+    <h2 class="h6 mt-3">Memória de cálculo</h2>
+    <ol class="list-group list-group-flush border rounded" data-passos aria-live="polite"></ol>
+  </div>
+
+  {# ---------------------------------------------------------------- 4. Dispositivos #}
+  <div class="tab-pane fade" id="painel-dispositivos" role="tabpanel" aria-labelledby="aba-dispositivos" tabindex="0">
+    <div class="alert alert-warning small d-flex gap-2" role="note">
+      <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+      <div>{{ t.AVISO_CURVA }}</div>
+    </div>
+    <div data-lista-dispositivos>
+      {% for d in e.dispositivos %}{{ cartao_dispositivo(loop.index0, d) }}{% endfor %}
+    </div>
+    <p class="text-body-secondary small {% if e.dispositivos %}d-none{% endif %}" data-sem-dispositivos>
+      Nenhum dispositivo cadastrado: a avaliação fica pendente.
+    </p>
+    <button type="button" class="btn btn-outline-primary" data-adicionar-dispositivo data-maximo="{{ t.MAX_DISPOSITIVOS }}">
+      <i class="bi bi-plus-lg" aria-hidden="true"></i> Adicionar dispositivo
+    </button>
+    <span class="small text-body-secondary ms-2">Até {{ t.MAX_DISPOSITIVOS }} dispositivos.</span>
+    <template data-modelo-dispositivo>{{ cartao_dispositivo('__i__', dispositivo_padrao) }}</template>
+  </div>
+
+  {# ---------------------------------------------------------------- 5. Avaliação #}
+  <div class="tab-pane fade" id="painel-avaliacao" role="tabpanel" aria-labelledby="aba-avaliacao" tabindex="0">
+    <h2 class="h6">Verificações globais</h2>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle">
+        <thead><tr><th scope="col">Verificação</th><th scope="col">Critério</th><th scope="col" class="text-end">Instalado</th><th scope="col" class="text-end">Requerido</th><th scope="col">Resultado</th></tr></thead>
+        <tbody data-verificacoes></tbody>
+      </table>
+    </div>
+    <h2 class="h6">Dispositivos</h2>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle">
+        <thead><tr><th scope="col">Tag</th><th scope="col">Tipo</th><th scope="col" class="text-end">Cap. pressão (Nm³/h)</th><th scope="col" class="text-end">Cap. vácuo (Nm³/h)</th><th scope="col">Status</th></tr></thead>
+        <tbody data-tabela-dispositivos></tbody>
+      </table>
+    </div>
+    <h2 class="h6">Conclusão</h2>
+    <p data-resultado="conclusao">—</p>
+    <div data-recomendacoes></div>
+  </div>
+
+  {# ---------------------------------------------------------------- 6. Outros cenários #}
+  <div class="tab-pane fade" id="painel-cenarios" role="tabpanel" aria-labelledby="aba-cenarios" tabindex="0">
+    <p class="small text-body-secondary">Cenários do §3.2.5 avaliados. Os marcados com “Sim” aparecem no PDF em “Cenários adicionais avaliados”.</p>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle">
+        <thead><tr><th scope="col">Item</th><th scope="col">Cenário</th><th scope="col" style="min-width: 7rem">Aplicável?</th><th scope="col" style="min-width: 14rem">Observação</th></tr></thead>
+        <tbody>
+          {% for item in e.checklist %}
+          <tr>
+            <td class="text-nowrap">§{{ item.item }}<input type="hidden" name="checklist.{{ loop.index0 }}.item" value="{{ item.item }}"></td>
+            <td><label for="check-{{ loop.index0 }}" class="mb-0">{{ checklist_textos[item.item] }}</label></td>
+            <td>{{ sn('checklist.' ~ loop.index0 ~ '.resposta', item.resposta, 'check-' ~ loop.index0, vazio=True) | replace('form-select ', 'form-select form-select-sm ') }}</td>
+            <td><input type="text" name="checklist.{{ loop.index0 }}.observacao" class="form-control form-control-sm campo-entrada"
+                       value="{{ item.observacao }}" aria-label="Observação do item {{ item.item }}"></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {# ---------------------------------------------------------------- 7. Premissas #}
+  <div class="tab-pane fade" id="painel-premissas" role="tabpanel" aria-labelledby="aba-premissas" tabindex="0">
+    <label for="premissas" class="form-label">Premissas (editáveis; saem no PDF)</label>
+    <textarea id="premissas" name="premissas" rows="14" class="form-control campo-entrada font-monospace small"
+              aria-describedby="erro-premissas">{{ e.premissas }}</textarea>
+    <div id="erro-premissas" class="invalid-feedback" data-erro-para="premissas" role="alert"></div>
+    <h2 class="h6 mt-3">Objetivo e escopo</h2>
+    <p class="small">{{ t.OBJETIVO }}</p>
+    <h2 class="h6">Referências</h2>
+    <ul class="small">{% for r in t.REFERENCIAS %}<li>{{ r }}</li>{% endfor %}</ul>
+  </div>
+</div>
+<div class="invalid-feedback d-block" data-erro-para="__raiz__" role="alert"></div>
+<div class="invalid-feedback d-block" data-erro-para="dispositivos" role="alert"></div>
+{% endcall %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('api2000.static', filename='api2000.js') }}"></script>
+{% endblock %}

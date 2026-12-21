@@ -120,13 +120,16 @@ def contexto_pdf(revisao: Revisao) -> dict:
     versao_atual = ferramenta.versao_calculo if ferramenta else None
     nome_ferramenta = ferramenta.nome if ferramenta else estudo.ferramenta_slug
     resultado = revisao.resultados or {}
-    return {
+    titulo = (
+        ferramenta.titulo_pdf if ferramenta else None
+    ) or f"Memória de cálculo – {nome_ferramenta}"
+    contexto = {
         "revisao": revisao,
         "estudo": estudo,
         "equipamento": estudo.equipamento,
         "estacao": estudo.equipamento.estacao,
         "ferramenta": ferramenta,
-        "titulo": f"Memória de cálculo – {nome_ferramenta}",
+        "titulo": titulo,
         "emitido": emitido,
         "codigo_verificacao": codigo[:12],
         "quadro_revisoes": quadro,
@@ -140,6 +143,9 @@ def contexto_pdf(revisao: Revisao) -> dict:
         "alertas": resultado.get("alertas", []),
         "verificacoes": resultado.get("verificacoes", []),
     }
+    if ferramenta and ferramenta.contexto_pdf:
+        contexto.update(ferramenta.contexto_pdf(contexto))
+    return contexto
 
 
 def renderizar_html(revisao: Revisao) -> str:

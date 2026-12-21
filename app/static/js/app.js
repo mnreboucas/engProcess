@@ -121,19 +121,48 @@ const EP = (() => {
     const urlSalvar = form.dataset.urlSalvar;
     const raiz = form.closest("[data-calculadora-raiz]") || document;
 
+    /** Grava `valor` em `alvo` no caminho "a.b.0.c" (segmentos numéricos viram listas). */
+    function atribuir(alvo, caminho, valor) {
+      const partes = caminho.split(".");
+      let atual = alvo;
+      partes.forEach((parte, i) => {
+        const chave = /^\d+$/.test(parte) ? Number(parte) : parte;
+        if (i === partes.length - 1) { atual[chave] = valor; return; }
+        if (atual[chave] === undefined) atual[chave] = /^\d+$/.test(partes[i + 1]) ? [] : {};
+        atual = atual[chave];
+      });
+    }
+
+    /** Remove buracos das listas (linhas removidas antes de reindexar). */
+    function compactar(valor) {
+      if (Array.isArray(valor)) return valor.filter((v) => v !== undefined).map(compactar);
+      if (valor && typeof valor === "object") {
+        Object.keys(valor).forEach((k) => { valor[k] = compactar(valor[k]); });
+      }
+      return valor;
+    }
+
+    /**
+     * Lê os campos com `name`. Nomes com "." montam objetos aninhados
+     * ("entradas.H", "dispositivos.0.tag"). Numérico vazio e select vazio viram null.
+     */
     function coletar() {
       const dados = {};
       form.querySelectorAll("[name]").forEach((campo) => {
-        if (campo.name === "csrf_token") return;
-        if (campo.type === "checkbox") { dados[campo.name] = campo.checked; return; }
-        if (campo.dataset.tipo === "numero") {
-          const numero = interpretarNumero(campo.value);
-          dados[campo.name] = Number.isNaN(numero) ? campo.value : numero;
-          return;
-        }
-        dados[campo.name] = campo.value;
+        if (campo.name === "csrf_token" || campo.closest("template")) return;
+        let valor;
+        if (campo.type === "checkbox") valor = campo.checked;
+        else if (campo.dataset.tipo === "numero") {
+          if (campo.value.trim() === "") valor = null;
+          else {
+            const numero = interpretarNumero(campo.value);
+            valor = Number.isNaN(numero) ? campo.value : numero;
+          }
+        } else if (campo.tagName === "SELECT" && campo.value === "") valor = null;
+        else valor = campo.value;
+        atribuir(dados, campo.name, valor);
       });
-      return dados;
+      return compactar(dados);
     }
 
     function limparErros() {
@@ -157,6 +186,7 @@ const EP = (() => {
         else soltos.push(mensagem);
       });
       toast(soltos.length ? soltos.join(" ") : "Verifique os campos destacados.", "warning");
+      form.dispatchEvent(new CustomEvent("invalido", { detail: detalhes, bubbles: true }));
     }
 
     function renderizar(dados) {
@@ -190,7 +220,14 @@ const EP = (() => {
       const passos = raiz.querySelector("[data-passos]");
       if (passos) {
         passos.replaceChildren();
+        let grupoAtual = null;
         (dados.passos || []).forEach((p, i) => {
+          if (p.grupo && p.grupo !== grupoAtual) {
+            grupoAtual = p.grupo;
+            const cabecalho = elemento("li", "list-group-item list-group-item-secondary small fw-semibold text-uppercase", p.grupo);
+            cabecalho.setAttribute("role", "presentation");
+            passos.append(cabecalho);
+          }
           const item = elemento("li", "list-group-item");
           item.append(elemento("div", "fw-semibold", `${i + 1}. ${p.titulo}`));
           if (p.equacao) item.append(elemento("div", "font-monospace small", p.equacao));
@@ -202,6 +239,9 @@ const EP = (() => {
           passos.append(item);
         });
       }
+
+      // Ferramentas fazem renderizações próprias ouvindo este evento.
+      form.dispatchEvent(new CustomEvent("calculado", { detail: dados, bubbles: true }));
     }
 
     let ultimaRequisicao = 0;

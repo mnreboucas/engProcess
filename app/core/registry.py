@@ -32,6 +32,9 @@ class Ferramenta:
     schema_entradas: type[BaseModel]
     calcular: Callable[[BaseModel], dict]  # função pura: entradas → resultados + alertas
     template_pdf: str  # "api2000/pdf.html"
+    # Opcional: recebe o contexto do PDF e devolve variáveis extras para o template_pdf.
+    contexto_pdf: Callable[[dict], dict] | None = None
+    titulo_pdf: str | None = None  # padrão: "Memória de cálculo – <nome>"
 
 
 def descobrir_ferramentas(app: Flask, pacote: ModuleType | None = None) -> dict[str, Ferramenta]:

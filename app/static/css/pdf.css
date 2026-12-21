@@ -103,3 +103,12 @@ thead { display: table-header-group; }
 .status-nao-atende { color: var(--perigo); font-weight: bold; }
 .status-pendente { color: #997404; font-weight: bold; }
 .destaque { font-size: 13pt; }
+.fundo-success { background: #d1e7dd; }
+.fundo-danger { background: #f8d7da; }
+.fundo-warning { background: #fff3cd; }
+.fundo-secondary { background: #e9ecef; }
+.a-confirmar { font-style: italic; }
+.grupo-linha th { background: #f8f9fa; text-align: left; font-weight: bold; }
+.texto-livre { white-space: pre-wrap; }
+table.compacta { table-layout: fixed; }
+table.compacta td, table.compacta th { font-size: 7.5pt; padding: 0.8mm 1mm; overflow-wrap: anywhere; white-space: normal; }

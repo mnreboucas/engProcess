@@ -2,10 +2,13 @@
   Layout comum das telas de ferramenta. A ferramenta estende este template e preenche:
     - bloco `entradas`: os campos (dentro do <form data-calculadora>);
     - bloco `resultados`: os resultados com [data-resultado="chave"].
+  Ferramentas com layout próprio sobrescrevem o bloco `corpo` e usam a macro
+  `form_calculadora` (em core/ferramenta/_form.html) para envolver os campos.
   Variáveis: ferramenta, revisao (ou None na calculadora avulsa), editavel.
 #}
 {% extends "core/base.html" %}
 {% from "core/_macros.html" import badge_status %}
+{% from "core/ferramenta/_form.html" import form_calculadora with context %}
 {% block titulo %}{{ revisao.estudo.numero ~ ' · ' if revisao else '' }}{{ ferramenta.nome }}{% endblock %}
 {% block breadcrumb %}
 <li class="breadcrumb-item"><a href="{{ url_for('core.painel') }}">Painel</a></li>
@@ -64,20 +67,15 @@
   </div>
 {% endif %}
 
+{% block corpo %}
 <div class="row g-4">
   <div class="col-12 col-lg-6">
     <section class="card" aria-labelledby="titulo-entradas">
       <div class="card-header"><h2 class="h6 mb-0" id="titulo-entradas">Entradas</h2></div>
       <div class="card-body">
-        <form data-calculadora novalidate
-              data-url-calcular="{{ url_for('core.calcular', slug=ferramenta.slug) }}"
-              {% if revisao and editavel %}data-url-salvar="{{ url_for('core.gravar_entradas', revisao_id=revisao.id) }}"{% endif %}
-              {% if revisao and not editavel %}data-somente-leitura="1"{% endif %}>
-          <fieldset {% if revisao and not editavel %}disabled{% endif %}>
-            <legend class="visually-hidden">Entradas</legend>
-            {% block entradas %}{% endblock %}
-          </fieldset>
-        </form>
+        {% call form_calculadora() %}
+          {% block entradas %}{% endblock %}
+        {% endcall %}
       </div>
     </section>
   </div>
@@ -95,5 +93,6 @@
     </section>
   </div>
 </div>
+{% endblock %}
 </div>
 {% endblock %}

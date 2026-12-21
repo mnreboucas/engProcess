@@ -4,7 +4,8 @@ Plataforma web de ferramentas de cálculo de engenharia para instalações de pr
 onshore: estudos com revisões, fluxo de emissão (rascunho → verificado → emitido) e memórias de
 cálculo em PDF. A primeira ferramenta será o dimensionamento de válvulas PV pela API Std 2000.
 
-> **Status:** Fases 1 a 3 (esqueleto, núcleo de estudos e serviço de PDF) concluídas. Ver [Fases](#fases-de-desenvolvimento).
+> **Status:** Fases 1 a 4 (esqueleto, núcleo de estudos, serviço de PDF e ferramenta API 2000)
+> concluídas. Ver [Fases](#fases-de-desenvolvimento).
 
 ## Requisitos
 
@@ -79,6 +80,7 @@ app/
 │   ├── cli.py           # flask criar-admin
 │   └── templates/core/
 ├── ferramentas/         # uma pasta por ferramenta (ver abaixo)
+│   ├── api2000/         # respiro de tanques e avaliação de válvulas PV (API Std 2000)
 │   └── exemplo/         # ferramenta mínima de demonstração: conversor de unidades
 └── static/              # vendor/ (Bootstrap), css/app.css, js/app.js
 migrations/              # Alembic (Flask-Migrate)
@@ -159,6 +161,42 @@ localmente.
 - **Ferramenta sem template de PDF:** usa `core/pdf_generico.html`, que lista entradas e
   resultados.
 
+## Ferramenta API 2000
+
+`app/ferramentas/api2000/` dimensiona o respiro de tanques atmosféricos de teto fixo (API Std 2000,
+7ª ed.) e avalia os dispositivos instalados.
+
+- **Cálculo** (`calc.py`, Seção 14.5 da especificação):
+  - geometria;
+  - fatores Y e C (Tabelas 1 e 2);
+  - respiro normal pelo método geral e pelo Anexo A (vale o maior dos dois);
+  - emergência por fogo (Tabela 3 e Eq. 14, com verificação cruzada pela Tabela 7 / Eq. 16);
+  - limites do tanque pelo peso do teto;
+  - estimativa de capacidade pela Eq. 25.
+- **Avaliação:**
+  - status de cada dispositivo (pressão e vácuo de ajuste e de alívio contra os limites do tanque);
+  - verificações de pressão, vácuo, fogo e corta-chamas, com percentual do requerido;
+  - conclusão e recomendações geradas automaticamente.
+- **Tela** em abas: Identificação, Tanque e processo, Resultados, Dispositivos (até 10), Avaliação,
+  Outros cenários (§3.2.5) e Premissas. Cada campo tem ajuda com a referência da norma.
+- **Capacidades:** são convertidas para Nm³/h conforme a base da curva do fabricante (Protego × 0,92;
+  SCFH × 0,0268). Sem curva, a Eq. 25 (Amin e K) dá uma estimativa de triagem, com alerta.
+- **PDF** com as seções da 14.10:
+  - objetivo;
+  - referências;
+  - dados de entrada com a origem (informado, padrão "a confirmar" ou calculado);
+  - premissas;
+  - cálculos com equação, substituição e referência;
+  - resumo das vazões;
+  - dispositivos;
+  - avaliação;
+  - cenários;
+  - alertas;
+  - conclusão;
+  - assinaturas.
+- **Testes:** `app/ferramentas/api2000/tests/test_calc.py` reproduz os casos da Seção 17.2 com
+  tolerância de ±0,5%. `tests/test_api2000.py` cobre a tela, a gravação, o banner de versão e o PDF.
+
 ## Logging
 
 Cada linha segue o formato `timestamp | nível | logger | mensagem | request_id=… | extras`, por
@@ -207,11 +245,19 @@ O núcleo fornece o resto:
   auditoria. Só o autor pode gravar, e só em rascunho.
 - **Layout da tela:** o template `core/ferramenta/base.html` traz cabeçalho, aviso de versão
   desatualizada, botão Salvar e bloqueio de edição. A ferramenta só preenche os blocos `entradas`
-  e `resultados`.
+  e `resultados`. Para um layout próprio (abas, por exemplo), sobrescreva o bloco `corpo` e envolva
+  os campos em `{% call form_calculadora() %}` (de `core/ferramenta/_form.html`), como faz a
+  `api2000`.
 - **Recálculo no navegador:** `EP.iniciarCalculadora` (em `app.js`) é ativado por
   `<form data-calculadora>` e recalcula com *debounce* de 400 ms. Campos `data-tipo="numero"`
   aceitam `1.234,56`; erros aparecem em `[data-erro-para="campo"]`, e resultados em
-  `[data-resultado="chave" data-casas="2|auto"]`.
+  `[data-resultado="chave" data-casas="2|auto"]`. Nomes com ponto montam JSON aninhado
+  (`entradas.H`, `dispositivos.0.tag`), e campo numérico vazio vai como `null`. Depois de cada
+  cálculo, o formulário dispara o evento `calculado` (com a resposta em `detail`), para a
+  ferramenta fazer renderizações próprias; quando a validação falha, dispara `invalido`.
+- **PDF:** o template da ferramenta estende `core/pdf_base.html`. Os campos opcionais
+  `titulo_pdf` e `contexto_pdf` de `Ferramenta` trocam o título e acrescentam variáveis ao
+  template. Sobrescrever o bloco `apos_calculo` muda a ordem das seções finais.
 
 Mudou o cálculo? Incremente `VERSAO_CALCULO` e atualize os testes: os rascunhos antigos passam a
 mostrar o aviso de versão desatualizada.
@@ -228,6 +274,6 @@ restauração testados).
 | 1 | Esqueleto: factory, config, banco, migrações, login, layout base, painel, `criar-admin`, logging | ✅ Concluída |
 | 2 | Núcleo de estudos: estações, equipamentos, estudos, revisões, fluxo de status, auditoria | ✅ Concluída |
 | 3 | Serviço de PDF base | ✅ Concluída |
-| 4 | Ferramenta API 2000 | Pendente |
+| 4 | Ferramenta API 2000 (cálculo, tela com recálculo ao vivo, dispositivos, checklist, PDF) | ✅ Concluída |
 | 5 | Exportação JSON/Excel, importação CSV, busca, estudo de exemplo | Pendente |
 | 6 | Deploy na Oracle Cloud | Pendente |

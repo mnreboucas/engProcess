@@ -1,17 +1,11 @@
 {#
   Base das memórias de cálculo em PDF (Seção 8). A ferramenta estende este template e
-  preenche o bloco `calculo` (entradas e resultados); passos, alertas e verificações vêm daqui.
+  preenche o bloco `calculo` (entradas e resultados); passos, alertas e verificações vêm daqui
+  (bloco `apos_calculo`, que a ferramenta pode sobrescrever para ordenar as seções do seu jeito).
+  O título vem de `Ferramenta.titulo_pdf`; `Ferramenta.contexto_pdf` acrescenta variáveis.
 #}
 {%- macro rotulo_status(r) -%}{{ r.status_rotulo }}{%- endmacro -%}
-{%- macro pessoa(usuario, data) -%}
-  {%- if usuario -%}
-    <div class="nome">{{ usuario.nome }}</div>
-    <div>{% if usuario.registro_profissional %}CREA {{ usuario.registro_profissional }}{% elif usuario.matricula %}Matrícula {{ usuario.matricula }}{% else %}&nbsp;{% endif %}</div>
-    <div>{{ data | data if data else '—' }}</div>
-  {%- else -%}
-    <div class="vazio">Pendente</div><div>&nbsp;</div><div>&nbsp;</div>
-  {%- endif -%}
-{%- endmacro -%}
+{%- from "core/_pdf_macros.html" import assinaturas -%}
 <!doctype html>
 <html lang="pt-BR">
 <head>
@@ -95,19 +89,14 @@
   </table>
 
   <h2>Assinaturas – Rev {{ revisao.rev }}</h2>
-  <table class="assinaturas">
-    <tr>
-      <td><div class="papel">Elaborado</div><div class="linha">{{ pessoa(revisao.elaborador, revisao.enviado_em) }}</div></td>
-      <td><div class="papel">Verificado</div><div class="linha">{{ pessoa(revisao.verificador, revisao.verificado_em) }}</div></td>
-      <td><div class="papel">Aprovado</div><div class="linha">{{ pessoa(revisao.aprovador, revisao.emitido_em) }}</div></td>
-    </tr>
-  </table>
+  {{ assinaturas(revisao) }}
 </section>
 
 {# ------------------------------------------------------------------ cálculo #}
 <section class="calculo">
   {% block calculo %}{% endblock %}
 
+  {% block apos_calculo %}
   {% if alertas %}
     <h2>Alertas</h2>
     {% for a in alertas %}
@@ -148,6 +137,7 @@
       </div>
     {% endfor %}
   {% endif %}
+  {% endblock %}
 </section>
 </body>
 </html>

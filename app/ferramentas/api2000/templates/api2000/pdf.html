@@ -1,0 +1,167 @@
+{#
+  Memória de cálculo API 2000 (Seção 14.10). Capa, quadro de revisões e assinaturas vêm de
+  core/pdf_base.html; aqui ficam as seções 2 a 13, na ordem da especificação.
+#}
+{% extends "core/pdf_base.html" %}
+{% from "core/_pdf_macros.html" import assinaturas %}
+
+{%- macro n(valor, casas=2) -%}{{ valor | numero(casas) if valor is number else '—' }}{%- endmacro -%}
+
+{% block calculo %}
+{% set r = resultados %}
+
+<h2>1. Objetivo e escopo</h2>
+<p>{{ t.OBJETIVO }}</p>
+{% if e.identificacao.tag or e.identificacao.descricao or e.identificacao.estacao %}
+<table class="dados">
+  {% if e.identificacao.estacao %}<tr><th>Estação</th><td>{{ e.identificacao.estacao }}</td></tr>{% endif %}
+  {% if e.identificacao.tag %}<tr><th>Tag do tanque</th><td>{{ e.identificacao.tag }}</td></tr>{% endif %}
+  {% if e.identificacao.descricao %}<tr><th>Descrição</th><td>{{ e.identificacao.descricao }}</td></tr>{% endif %}
+  {% if e.identificacao.responsavel %}<tr><th>Responsável</th><td>{{ e.identificacao.responsavel }}</td></tr>{% endif %}
+  {% if e.identificacao.data %}<tr><th>Data</th><td>{{ e.identificacao.data }}</td></tr>{% endif %}
+</table>
+{% endif %}
+
+<h2>2. Referências</h2>
+<ul>{% for ref in t.REFERENCIAS %}<li>{{ ref }}</li>{% endfor %}</ul>
+
+<h2>3. Dados de entrada</h2>
+<p>Valores padrão não confirmados aparecem em <span class="a-confirmar">itálico, com “(a confirmar)”</span>.</p>
+<table class="grade">
+  <thead><tr><th>Campo</th><th class="num">Valor</th><th>Unidade</th><th>Origem</th></tr></thead>
+  <tbody>
+    {% for linha in linhas_entrada %}
+      {% if loop.first or linha.grupo != loop.previtem.grupo %}
+        <tr class="grupo-linha"><th colspan="4">{{ linha.grupo }}</th></tr>
+      {% endif %}
+      <tr {% if linha.a_confirmar %}class="a-confirmar"{% endif %}>
+        <td>{{ linha.rotulo }}</td>
+        <td class="num entrada">{{ linha.valor }}</td>
+        <td>{{ linha.unidade }}</td>
+        <td>{{ linha.origem }}{% if linha.a_confirmar %} (a confirmar){% endif %}</td>
+      </tr>
+    {% endfor %}
+    <tr class="grupo-linha"><th colspan="4">Valores derivados</th></tr>
+    {% for c in calculados %}
+      <tr><td>{{ c.rotulo }}</td><td class="num resultado">{{ n(c.valor, c.casas) }}</td><td>{{ c.unidade }}</td><td>calculado</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<h2>4. Premissas</h2>
+<div class="texto-livre">{{ e.premissas }}</div>
+
+<h2>5. Cálculos</h2>
+{% for grupo in grupos_passos %}
+  <h3>5.{{ loop.index }} {{ grupo.nome }}</h3>
+  {% for p in grupo.passos %}
+    <div class="passo">
+      <div class="titulo-passo">{{ p.titulo }}</div>
+      {% if p.equacao %}<div class="equacao">{{ p.equacao }}</div>{% endif %}
+      {% if p.substituicao %}<div class="substituicao">{{ p.substituicao }}</div>{% endif %}
+      <div class="valor">= {{ p.resultado | auto if p.resultado is number else p.resultado }} {{ p.unidade or '' }}</div>
+      {% if p.referencia %}<div class="ref">Referência: {{ p.referencia }}</div>{% endif %}
+    </div>
+  {% endfor %}
+{% else %}
+  <p>Sem cálculo gravado.</p>
+{% endfor %}
+
+<h2>6. Resumo das vazões requeridas</h2>
+<table class="grade">
+  <thead><tr><th>Nm³/h</th><th class="num">Método geral</th><th class="num">Anexo A</th><th class="num">Projeto</th></tr></thead>
+  <tbody>
+    <tr><td>Inspiração (vácuo)</td><td class="num">{{ n(r.insp_geral) }}</td><td class="num">{{ n(r.insp_anexo_a) if r.anexo_a_aplicavel else 'não aplicável' }}</td><td class="num resultado">{{ n(r.insp_projeto) }}</td></tr>
+    <tr><td>Expiração (pressão)</td><td class="num">{{ n(r.exp_geral) }}</td><td class="num">{{ n(r.exp_anexo_a) if r.anexo_a_aplicavel else 'não aplicável' }}</td><td class="num resultado">{{ n(r.exp_projeto) }}</td></tr>
+  </tbody>
+</table>
+<table class="grade">
+  <thead><tr><th>Emergência por fogo</th><th class="num">Nm³/h</th></tr></thead>
+  <tbody>
+    <tr><td>Eq. 14 (valor de projeto) – Q = {{ n(r.Q, 0) }} W; F = {{ n(r.F, 4) }}</td><td class="num resultado">{{ n(r.q_fogo, 1) }}</td></tr>
+    <tr><td>Tabela 7 / Eq. 16 (verificação cruzada, base hexano)</td><td class="num">{{ n(r.q_tabela7, 1) }}</td></tr>
+  </tbody>
+</table>
+
+<h2>7. Dispositivos instalados</h2>
+{% if e.dispositivos %}
+<table class="grade compacta">
+  <thead>
+    <tr><th>Tag</th><th>Tipo</th><th>Fabricante / DN</th><th class="num">Set / alívio P (mbar)</th><th class="num">Cap. P (Nm³/h)</th>
+        <th class="num">Set / alívio V (mbar)</th><th class="num">Cap. V (Nm³/h)</th><th>CC</th><th>Status</th></tr>
+  </thead>
+  <tbody>
+    {% for d in e.dispositivos %}
+    {% set l = (r.dispositivos or [])[loop.index0] if r.dispositivos and loop.index0 < r.dispositivos | length else none %}
+    <tr>
+      <td>{{ d.tag }}</td>
+      <td>{{ rotulos_tipo.get(d.tipo, d.tipo) }}</td>
+      <td>{{ d.fabricante or '—' }}{% if d.dn %} · DN {{ d.dn | entrada }}"{% endif %}<br><span class="ref">curva: {{ rotulos_base.get(d.base_curva, d.base_curva) }}</span></td>
+      <td class="num">{{ n(d.set_pressao) }} / {{ n(d.p_alivio) }}</td>
+      <td class="num">{{ n(l.cap_pressao_nm3h, 0) if l else '—' }}{% if l and l.q_est is not none and d.cap_pressao is none %}<br><span class="ref">Eq. 25</span>{% endif %}</td>
+      <td class="num">{{ n(d.set_vacuo) }} / {{ n(d.v_alivio) }}</td>
+      <td class="num">{{ n(l.cap_vacuo_nm3h, 0) if l else '—' }}</td>
+      <td>{{ 'Sim' if d.corta_chamas == 'S' else 'Não' }}</td>
+      <td class="fundo-{{ l.nivel if l else 'secondary' }}">{{ l.status if l else '—' }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+<p class="ref">Limites do tanque: pressão {{ n(r.P_lim_mbar) }} mbar; vácuo {{ n(r.V_lim_mbar) }} mbar. {{ t.AVISO_CURVA }}</p>
+{% else %}
+<p>Nenhum dispositivo cadastrado.</p>
+{% endif %}
+
+<h2>8. Avaliação</h2>
+<table class="grade">
+  <thead><tr><th>Verificação</th><th>Critério</th><th class="num">Instalado</th><th class="num">Requerido</th><th>Resultado</th></tr></thead>
+  <tbody>
+    {% for v in verificacoes %}
+    <tr>
+      <td>{{ v.item }}</td>
+      <td>{{ v.criterio }}</td>
+      <td class="num">{{ n(v.capacidade, 1) }}</td>
+      <td class="num">{{ n(v.requerido, 1) }}</td>
+      <td class="fundo-{{ v.nivel or 'secondary' }}"><strong>{{ v.status }}</strong>{% if v.percentual is not none %} ({{ v.percentual | numero(0) }}%){% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<h2>9. Cenários adicionais avaliados (§3.2.5)</h2>
+{% if cenarios %}
+<table class="grade">
+  <thead><tr><th>Item</th><th>Cenário</th><th>Observação</th></tr></thead>
+  <tbody>
+    {% for c in cenarios %}<tr><td>§{{ c.item }}</td><td>{{ c.descricao }}</td><td>{{ c.observacao or '—' }}</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>Nenhum cenário adicional marcado como aplicável.</p>
+{% endif %}
+
+<h2>10. Alertas e pendências</h2>
+{% for a in alertas %}
+  <div class="alerta alerta-{{ a.nivel }}">
+    <strong>{{ {'info': 'Informação', 'warning': 'Atenção', 'danger': 'Crítico', 'erro': 'Erro'}.get(a.nivel, a.nivel) }}:</strong>
+    {{ a.mensagem }}
+    {% if a.referencia %}<div class="ref">{{ a.referencia }}</div>{% endif %}
+  </div>
+{% else %}
+  <p>Nenhum alerta ativo.</p>
+{% endfor %}
+
+<h2>11. Conclusão</h2>
+<p>{{ r.conclusao or '—' }}</p>
+{% if r.recomendacoes %}
+  <h3>Recomendações</h3>
+  <ul>{% for rec in r.recomendacoes %}<li>{{ rec }}</li>{% endfor %}</ul>
+{% endif %}
+<h3>Observações</h3>
+<div class="texto-livre">{{ e.identificacao.observacoes or '—' }}</div>
+
+<h2>12. Assinaturas</h2>
+{{ assinaturas(revisao) }}
+{% endblock %}
+
+{% block apos_calculo %}{% endblock %}

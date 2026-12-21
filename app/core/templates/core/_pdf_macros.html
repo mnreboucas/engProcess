@@ -1,0 +1,20 @@
+{# Macros compartilhadas pelas memórias de cálculo em PDF. #}
+{%- macro pessoa(usuario, data) -%}
+  {%- if usuario -%}
+    <div class="nome">{{ usuario.nome }}</div>
+    <div>{% if usuario.registro_profissional %}CREA {{ usuario.registro_profissional }}{% elif usuario.matricula %}Matrícula {{ usuario.matricula }}{% else %}&nbsp;{% endif %}</div>
+    <div>{{ data | data if data else '—' }}</div>
+  {%- else -%}
+    <div class="vazio">Pendente</div><div>&nbsp;</div><div>&nbsp;</div>
+  {%- endif -%}
+{%- endmacro -%}
+
+{%- macro assinaturas(revisao) -%}
+  <table class="assinaturas">
+    <tr>
+      <td><div class="papel">Elaborado</div><div class="linha">{{ pessoa(revisao.elaborador, revisao.enviado_em) }}</div></td>
+      <td><div class="papel">Verificado</div><div class="linha">{{ pessoa(revisao.verificador, revisao.verificado_em) }}</div></td>
+      <td><div class="papel">Aprovado</div><div class="linha">{{ pessoa(revisao.aprovador, revisao.emitido_em) }}</div></td>
+    </tr>
+  </table>
+{%- endmacro -%}

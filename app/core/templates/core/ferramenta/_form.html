@@ -1,0 +1,16 @@
+{#
+  Formulário da calculadora (recálculo ao vivo pelo app.js). Use com {% call %}:
+    {% call form_calculadora() %} ...campos... {% endcall %}
+  Somente leitura (revisão não editável): <fieldset disabled> e sem recálculo ao vivo.
+#}
+{% macro form_calculadora(classe="") %}
+<form data-calculadora novalidate class="{{ classe }}"
+      data-url-calcular="{{ url_for('core.calcular', slug=ferramenta.slug) }}"
+      {% if revisao and editavel %}data-url-salvar="{{ url_for('core.gravar_entradas', revisao_id=revisao.id) }}"{% endif %}
+      {% if revisao and not editavel %}data-somente-leitura="1"{% endif %}>
+  <fieldset {% if revisao and not editavel %}disabled{% endif %}>
+    <legend class="visually-hidden">Entradas</legend>
+    {{ caller() }}
+  </fieldset>
+</form>
+{% endmacro %}
