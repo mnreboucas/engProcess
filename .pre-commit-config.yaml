@@ -9,8 +9,9 @@ repos:
     rev: v5.0.0
     hooks:
       - id: trailing-whitespace
-        exclude: ^app/static/vendor/
+        exclude: ^app/static/(vendor|fonts)/
       - id: end-of-file-fixer
-        exclude: ^app/static/vendor/
+        exclude: ^app/static/(vendor|fonts)/
       - id: check-yaml
       - id: check-added-large-files
+        exclude: ^app/static/fonts/  # fontes do PDF (DejaVu Sans) passam de 500 KB
