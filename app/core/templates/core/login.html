@@ -1,0 +1,17 @@
+{% extends "core/base_simples.html" %}
+{% from "core/_campo.html" import campo %}
+{% block titulo %}Entrar{% endblock %}
+{% block conteudo %}
+<div class="card shadow-sm">
+  <div class="card-body p-4">
+    <h1 class="h4 mb-3">Entrar</h1>
+    <form method="post" novalidate>
+      {{ form.hidden_tag() }}
+      {{ campo(form.email, autocomplete="username") }}
+      {{ campo(form.senha, autocomplete="current-password") }}
+      {{ form.enviar(class="btn btn-primary w-100") }}
+    </form>
+  </div>
+</div>
+<p class="text-center text-body-secondary small mt-3">Acesso restrito. Solicite sua conta ao administrador.</p>
+{% endblock %}

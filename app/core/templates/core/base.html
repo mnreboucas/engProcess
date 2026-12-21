@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="pt-BR" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block titulo %}Painel{% endblock %} · engProcess</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/css/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+<a class="visually-hidden-focusable" href="#conteudo">Pular para o conteúdo</a>
+
+<nav class="navbar navbar-expand bg-primary navbar-dark sticky-top shadow-sm" aria-label="Navegação principal">
+  <div class="container-fluid gap-2">
+    <button class="btn btn-outline-light d-lg-none" type="button"
+            data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar"
+            aria-label="Abrir menu de ferramentas">
+      <i class="bi bi-list" aria-hidden="true"></i>
+    </button>
+    <a class="navbar-brand fw-semibold" href="{{ url_for('core.painel') }}">
+      <i class="bi bi-calculator" aria-hidden="true"></i> engProcess
+    </a>
+
+    <form class="d-none d-md-flex flex-grow-1 mx-lg-4" role="search" aria-label="Busca rápida">
+      <label for="busca-rapida" class="visually-hidden">Busca rápida</label>
+      <input id="busca-rapida" class="form-control form-control-sm" type="search"
+             placeholder="Buscar estudo, tag ou estação (em breve)" disabled
+             aria-describedby="busca-rapida-ajuda">
+      <span id="busca-rapida-ajuda" class="visually-hidden">A busca fica disponível em uma próxima versão.</span>
+    </form>
+
+    <ul class="navbar-nav ms-auto">
+      <li class="nav-item dropdown">
+        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
+           aria-expanded="false" id="menu-usuario">
+          <i class="bi bi-person-circle" aria-hidden="true"></i>
+          <span class="d-none d-sm-inline">{{ current_user.nome }}</span>
+        </a>
+        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="menu-usuario">
+          <li><h6 class="dropdown-header">{{ current_user.email }}</h6></li>
+          <li><a class="dropdown-item" href="{{ url_for('core.perfil') }}"><i class="bi bi-person-gear" aria-hidden="true"></i> Meu perfil</a></li>
+          <li><hr class="dropdown-divider"></li>
+          <li>
+            <form method="post" action="{{ url_for('core.logout') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="dropdown-item" type="submit"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Sair</button>
+            </form>
+          </li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+</nav>
+
+<div class="d-flex layout">
+  <aside class="offcanvas-lg offcanvas-start sidebar border-end bg-body-tertiary" tabindex="-1"
+         id="sidebar" aria-labelledby="sidebar-titulo">
+    <div class="offcanvas-header">
+      <h2 class="offcanvas-title h5" id="sidebar-titulo">Ferramentas</h2>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Fechar"></button>
+    </div>
+    <div class="offcanvas-body d-block p-0">
+      <nav class="p-3" aria-label="Ferramentas">
+        <a class="nav-link px-2 mb-3 {% if request.endpoint == 'core.painel' %}active fw-semibold{% endif %}"
+           href="{{ url_for('core.painel') }}" {% if request.endpoint == 'core.painel' %}aria-current="page"{% endif %}>
+          <i class="bi bi-grid" aria-hidden="true"></i> Painel
+        </a>
+        {% for categoria, ferramentas in categorias_ferramentas.items() %}
+          <h3 class="sidebar-categoria">{{ categoria }}</h3>
+          <ul class="nav flex-column mb-3">
+            {% for f in ferramentas %}
+              <li class="nav-item">
+                <a class="nav-link px-2" href="{{ url_for(f.blueprint.name ~ '.index') }}">
+                  <i class="bi bi-{{ f.icone }}" aria-hidden="true"></i> {{ f.nome }}
+                </a>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-body-secondary small px-2">Nenhuma ferramenta instalada.</p>
+        {% endfor %}
+      </nav>
+    </div>
+  </aside>
+
+  <main id="conteudo" class="flex-grow-1 p-3 p-lg-4 conteudo" tabindex="-1">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb">
+        {% block breadcrumb %}<li class="breadcrumb-item active" aria-current="page">Painel</li>{% endblock %}
+      </ol>
+    </nav>
+
+    <div aria-live="polite">
+    {% with mensagens = get_flashed_messages(with_categories=true) %}
+      {% for categoria, mensagem in mensagens %}
+        <div class="alert alert-{{ categoria }} alert-dismissible fade show" role="alert">
+          {{ mensagem }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+        </div>
+      {% endfor %}
+    {% endwith %}
+    </div>
+
+    {% block conteudo %}{% endblock %}
+  </main>
+</div>
+
+<div class="toast-container position-fixed bottom-0 end-0 p-3" id="toasts" aria-live="polite" aria-atomic="true"></div>
+
+<script src="{{ url_for('static', filename='vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

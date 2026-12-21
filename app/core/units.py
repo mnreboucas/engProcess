@@ -1,0 +1,62 @@
+"""Formatação e interpretação pt-BR de números e datas (Seção 12).
+
+Conversões de unidade específicas de cada ferramenta entram aqui conforme forem necessárias.
+"""
+
+import math
+import re
+from datetime import UTC, datetime
+from zoneinfo import ZoneInfo
+
+FUSO_PADRAO = "America/Sao_Paulo"
+
+_NUMERO_BR = re.compile(r"^[+-]?(\d{1,3}(\.\d{3})+|\d+)(,\d+)?$")
+
+
+def interpretar_numero(texto: str | float | int) -> float:
+    """Converte texto pt-BR em float. Aceita `1.234,56`, `1234,56`, `1234.56` e `-12`.
+
+    Levanta `ValueError` se o texto não for um número válido.
+    """
+    if isinstance(texto, int | float):
+        return float(texto)
+    valor = texto.strip().replace(" ", "")
+    if not valor:
+        raise ValueError("número vazio")
+    if _NUMERO_BR.match(valor):
+        return float(valor.replace(".", "").replace(",", "."))
+    # Ponto como separador decimal (ex.: valor colado de outra fonte), sem vírgula.
+    if re.fullmatch(r"[+-]?\d+\.\d+", valor):
+        return float(valor)
+    raise ValueError(f"número inválido: {texto!r}")
+
+
+def formatar_numero(valor: float | int | None, casas: int = 2) -> str:
+    """Formata com milhar `.` e decimal `,` (ex.: 1234.5 → `1.234,50`). `None` → `—`."""
+    if valor is None or (isinstance(valor, float) and math.isnan(valor)):
+        return "—"
+    texto = f"{valor:,.{casas}f}"
+    texto = texto.replace(",", "\0").replace(".", ",").replace("\0", ".")
+    if texto.startswith("-") and float(texto[1:].replace(".", "").replace(",", ".")) == 0:
+        texto = texto[1:]  # evita "-0,00"
+    return texto
+
+
+def _para_local(momento: datetime, fuso: str) -> datetime:
+    if momento.tzinfo is None:  # SQLite devolve datas sem fuso; no banco estão sempre em UTC
+        momento = momento.replace(tzinfo=UTC)
+    return momento.astimezone(ZoneInfo(fuso))
+
+
+def formatar_data(momento: datetime | None, fuso: str = FUSO_PADRAO) -> str:
+    """`dd/mm/aaaa` no fuso local."""
+    if momento is None:
+        return "—"
+    return _para_local(momento, fuso).strftime("%d/%m/%Y")
+
+
+def formatar_data_hora(momento: datetime | None, fuso: str = FUSO_PADRAO) -> str:
+    """`dd/mm/aaaa hh:mm` no fuso local."""
+    if momento is None:
+        return "—"
+    return _para_local(momento, fuso).strftime("%d/%m/%Y %H:%M")

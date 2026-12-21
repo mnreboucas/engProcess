@@ -1,0 +1,43 @@
+/* Estilos da plataforma. Só Bootstrap 5.3 + ajustes pontuais (Seção 9). */
+
+:root {
+  --ep-entrada: #fff2cc;   /* campo de entrada */
+  --ep-resultado: #ddebf7; /* resultado calculado */
+  --ep-sidebar-largura: 260px;
+}
+
+.campo-entrada { background-color: var(--ep-entrada); }
+.campo-resultado { background-color: var(--ep-resultado); }
+
+/* Foco sempre visível (Seção 13). */
+:focus-visible { outline: 3px solid #0b5ed7; outline-offset: 2px; }
+
+.layout { min-height: calc(100vh - 56px); }
+.conteudo { min-width: 0; }
+.conteudo:focus { outline: none; }
+
+@media (min-width: 992px) {
+  .sidebar {
+    width: var(--ep-sidebar-largura);
+    flex-shrink: 0;
+    position: sticky;
+    top: 56px;
+    height: calc(100vh - 56px);
+    overflow-y: auto;
+  }
+}
+
+.sidebar .nav-link { color: var(--bs-body-color); border-radius: .375rem; }
+.sidebar .nav-link:hover, .sidebar .nav-link.active { background-color: var(--bs-secondary-bg); }
+.sidebar-categoria {
+  font-size: .75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--bs-secondary-color);
+  padding: 0 .5rem;
+  margin-bottom: .25rem;
+}
+
+.card-ferramenta { transition: box-shadow .15s ease-in-out; }
+.card-ferramenta:hover, .card-ferramenta:focus-visible { box-shadow: var(--bs-box-shadow); }

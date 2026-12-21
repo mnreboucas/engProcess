@@ -1,0 +1,43 @@
+{% extends "core/base.html" %}
+{% block titulo %}Painel{% endblock %}
+{% block conteudo %}
+<h1 class="h3 mb-4">Olá, {{ current_user.nome.split(' ')[0] }}</h1>
+
+<section class="mb-5" aria-labelledby="titulo-ferramentas">
+  <h2 class="h5" id="titulo-ferramentas">Ferramentas</h2>
+  {% for categoria, ferramentas in categorias_ferramentas.items() %}
+    <h3 class="h6 text-body-secondary mt-3">{{ categoria }}</h3>
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-3">
+      {% for f in ferramentas %}
+        <div class="col">
+          <a class="card h-100 text-decoration-none card-ferramenta" href="{{ url_for(f.blueprint.name ~ '.index') }}">
+            <div class="card-body">
+              <h4 class="h6 card-title"><i class="bi bi-{{ f.icone }}" aria-hidden="true"></i> {{ f.nome }}</h4>
+              <p class="card-text small text-body-secondary mb-1">{{ f.descricao }}</p>
+              <p class="card-text small mb-0"><span class="badge text-bg-light">{{ f.norma }}</span></p>
+            </div>
+          </a>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="text-center text-body-secondary border rounded p-4 bg-body-tertiary">
+      <i class="bi bi-tools fs-2 d-block mb-2" aria-hidden="true"></i>
+      Nenhuma ferramenta instalada ainda.
+    </div>
+  {% endfor %}
+</section>
+
+<div class="row g-4">
+  {% for titulo, icone in [("Meus rascunhos", "pencil-square"),
+                           ("Aguardando minha verificação/aprovação", "hourglass-split"),
+                           ("Últimos emitidos", "patch-check")] %}
+    <section class="col-12 col-lg-4" aria-labelledby="painel-{{ loop.index }}">
+      <div class="card h-100">
+        <div class="card-header"><h2 class="h6 mb-0" id="painel-{{ loop.index }}"><i class="bi bi-{{ icone }}" aria-hidden="true"></i> {{ titulo }}</h2></div>
+        <div class="card-body text-body-secondary small">Nenhum estudo.</div>
+      </div>
+    </section>
+  {% endfor %}
+</div>
+{% endblock %}

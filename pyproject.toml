@@ -1,0 +1,50 @@
+[project]
+name = "engprocess"
+version = "0.1.0"
+description = "Plataforma de ferramentas de cálculo de engenharia"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "flask>=3.0,<4",
+    "flask-sqlalchemy>=3.1",
+    "sqlalchemy>=2.0",
+    "flask-migrate>=4.0",
+    "flask-login>=0.6.3",
+    "flask-wtf>=1.2",
+    "flask-limiter>=3.5",
+    "pydantic>=2.6",
+    "email-validator>=2.1",
+    "tzdata>=2024.1",
+    "python-dotenv>=1.0",
+    "gunicorn>=22.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "ruff>=0.5",
+    "pre-commit>=3.7",
+]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "app"]
+addopts = "-q"
+
+[tool.coverage.run]
+source = ["app"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["migrations/versions", "app/static/vendor"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]

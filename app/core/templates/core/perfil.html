@@ -1,0 +1,44 @@
+{% extends "core/base.html" %}
+{% from "core/_campo.html" import campo %}
+{% block titulo %}Meu perfil{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('core.painel') }}">Painel</a></li>
+<li class="breadcrumb-item active" aria-current="page">Meu perfil</li>
+{% endblock %}
+{% block conteudo %}
+<h1 class="h3 mb-4">Meu perfil</h1>
+<div class="row g-4">
+  <section class="col-12 col-lg-6" aria-labelledby="titulo-dados">
+    <div class="card">
+      <div class="card-header"><h2 class="h6 mb-0" id="titulo-dados">Dados</h2></div>
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-sm-5">Nome</dt><dd class="col-sm-7">{{ current_user.nome }}</dd>
+          <dt class="col-sm-5">E-mail</dt><dd class="col-sm-7">{{ current_user.email }}</dd>
+          <dt class="col-sm-5">Matrícula</dt><dd class="col-sm-7">{{ current_user.matricula or '—' }}</dd>
+          <dt class="col-sm-5">CREA</dt><dd class="col-sm-7">{{ current_user.registro_profissional or '—' }}</dd>
+          <dt class="col-sm-5">Perfis</dt>
+          <dd class="col-sm-7">
+            {% for rotulo in current_user.perfis_rotulos %}<span class="badge text-bg-secondary me-1">{{ rotulo }}</span>{% else %}—{% endfor %}
+          </dd>
+          <dt class="col-sm-5">Cadastrado em</dt><dd class="col-sm-7 mb-0">{{ current_user.criado_em | data_hora }}</dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+  <section class="col-12 col-lg-6" aria-labelledby="titulo-senha">
+    <div class="card">
+      <div class="card-header"><h2 class="h6 mb-0" id="titulo-senha">Trocar senha</h2></div>
+      <div class="card-body">
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+          {{ campo(form.senha_atual, autocomplete="current-password") }}
+          {{ campo(form.nova_senha, ajuda="Mínimo de " ~ config.SENHA_TAMANHO_MINIMO ~ " caracteres.", autocomplete="new-password") }}
+          {{ campo(form.confirmacao, autocomplete="new-password") }}
+          {{ form.enviar(class="btn btn-primary") }}
+        </form>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

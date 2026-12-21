@@ -1,0 +1,20 @@
+{# Campo de formulário acessível: label associado, erros anunciados e aria-describedby. #}
+{% macro campo(field, ajuda=None, autocomplete="off") %}
+  {% set id_erro = field.id ~ '-erro' %}
+  {% set id_ajuda = field.id ~ '-ajuda' %}
+  {% set descricao = (([id_ajuda] if ajuda else []) + ([id_erro] if field.errors else [])) | join(" ") %}
+  {% set atributos = {
+       "class": "form-control" ~ (" is-invalid" if field.errors else ""),
+       "autocomplete": autocomplete,
+       "aria-describedby": descricao or False,
+       "aria-invalid": "true" if field.errors else False,
+     } %}
+  <div class="mb-3">
+    {{ field.label(class="form-label") }}
+    {{ field(**atributos) }}
+    {% if ajuda %}<div id="{{ id_ajuda }}" class="form-text">{{ ajuda }}</div>{% endif %}
+    {% if field.errors %}
+      <div id="{{ id_erro }}" class="invalid-feedback" role="alert">{{ field.errors | join(" ") }}</div>
+    {% endif %}
+  </div>
+{% endmacro %}

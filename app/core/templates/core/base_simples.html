@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}{% endblock %} · engProcess</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/css/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body class="bg-body-tertiary">
+<main class="container py-5" id="conteudo">
+  <div class="row justify-content-center">
+    <div class="col-12 col-sm-10 col-md-7 col-lg-5 col-xl-4">
+      <p class="text-center fs-4 fw-semibold mb-4">
+        <i class="bi bi-calculator text-primary" aria-hidden="true"></i> engProcess
+      </p>
+      <div aria-live="polite">
+      {% with mensagens = get_flashed_messages(with_categories=true) %}
+        {% for categoria, mensagem in mensagens %}
+          <div class="alert alert-{{ categoria }}" role="alert">{{ mensagem }}</div>
+        {% endfor %}
+      {% endwith %}
+      </div>
+      {% block conteudo %}{% endblock %}
+    </div>
+  </div>
+</main>
+<script src="{{ url_for('static', filename='vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+</body>
+</html>

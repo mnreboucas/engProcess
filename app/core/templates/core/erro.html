@@ -1,0 +1,11 @@
+{% extends "core/base.html" if current_user.is_authenticated else "core/base_simples.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active" aria-current="page">Erro {{ status }}</li>{% endblock %}
+{% block conteudo %}
+<div class="text-center py-5">
+  <p class="display-5 text-body-secondary mb-2">{{ status }}</p>
+  <h1 class="h4">{{ titulo }}</h1>
+  {% if mensagem %}<p>{{ mensagem }}</p>{% endif %}
+  <a class="btn btn-outline-primary mt-3" href="{{ url_for('core.painel') }}">Voltar ao painel</a>
+</div>
+{% endblock %}
