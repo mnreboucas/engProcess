@@ -36,6 +36,9 @@ class Config:
 
     ESTUDOS_POR_PAGINA = 20
 
+    # Teto de qualquer requisição (uploads de JSON e CSV); o nginx usa o mesmo valor.
+    MAX_CONTENT_LENGTH = 10 * 1024 * 1024
+
     # PDFs oficiais arquivados na emissão (padrão: instance/pdfs). Logotipo opcional do cabeçalho.
     PDF_DIR = os.environ.get("PDF_DIR")
     LOGO_PDF = os.environ.get("LOGO_PDF")

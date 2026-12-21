@@ -43,3 +43,7 @@
 .card-ferramenta:hover, .card-ferramenta:focus-visible { box-shadow: var(--bs-box-shadow); }
 
 .texto-quebras { white-space: pre-line; }
+
+/* Larguras mínimas de colunas (sem style inline, por causa da CSP). */
+.col-min-7 { min-width: 7rem; }
+.col-min-14 { min-width: 14rem; }

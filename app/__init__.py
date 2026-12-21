@@ -11,9 +11,16 @@ from app.config import obter_config
 from app.extensions import csrf, db, limiter, login_manager, migrate
 from app.logging_config import configurar_logging, obter_logger
 
+VERSAO = "1.0.0"  # versão da plataforma (exibida em /saude); o pyproject lê daqui
+
 
 def create_app(config: str | type | None = None) -> Flask:
-    app = Flask(__name__, instance_relative_config=True)
+    # INSTANCE_PATH: pasta de dados (banco SQLite e PDFs). Em produção, /var/lib/plataforma.
+    app = Flask(
+        __name__,
+        instance_relative_config=True,
+        instance_path=os.environ.get("INSTANCE_PATH") or None,
+    )
 
     config_cls = config if isinstance(config, type) else obter_config(config)
     app.config.from_object(config_cls)

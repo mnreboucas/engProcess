@@ -2,10 +2,11 @@
 
 Plataforma web de ferramentas de cálculo de engenharia para instalações de produção de petróleo
 onshore: estudos com revisões, fluxo de emissão (rascunho → verificado → emitido) e memórias de
-cálculo em PDF. A primeira ferramenta será o dimensionamento de válvulas PV pela API Std 2000.
+cálculo em PDF. A primeira ferramenta é o dimensionamento de válvulas PV pela API Std 2000.
 
-> **Status:** Fases 1 a 5 concluídas: esqueleto, núcleo de estudos, serviço de PDF, ferramenta
-> API 2000, e exportação, importação e busca. Ver [Fases](#fases-de-desenvolvimento).
+> **Status:** Fases 1 a 6 concluídas no código: esqueleto, núcleo de estudos, serviço de PDF,
+> ferramenta API 2000, exportação/importação/busca e scripts de deploy na Oracle Cloud (versão
+> 1.0.0). Ver [Fases](#fases-de-desenvolvimento) e [Deploy](#deploy-na-oracle-cloud-free-tier).
 
 ## Requisitos
 
@@ -83,9 +84,10 @@ app/
 │   ├── api2000/         # respiro de tanques e avaliação de válvulas PV (API Std 2000)
 │   └── exemplo/         # ferramenta mínima de demonstração: conversor de unidades
 └── static/              # vendor/ (Bootstrap), css/app.css, js/app.js
+deploy/                  # Oracle Cloud: instalar, systemd, nginx, backup, restaurar, atualizar
 examples/                # estudo-exemplo-api2000.json (casos da Seção 17.2)
 migrations/              # Alembic (Flask-Migrate)
-tests/                   # testes do núcleo
+tests/                   # testes do núcleo, das ferramentas e dos scripts de deploy
 ```
 
 ## Segurança e autenticação
@@ -300,10 +302,191 @@ O núcleo fornece o resto:
 Mudou o cálculo? Incremente `VERSAO_CALCULO` e atualize os testes: os rascunhos antigos passam a
 mostrar o aviso de versão desatualizada.
 
-## Deploy e restauração de backup
+## Deploy na Oracle Cloud Free Tier
 
-Serão documentados na Fase 6 (Oracle Cloud Free Tier: gunicorn + nginx + systemd, com backup e
-restauração testados).
+Arquivos em [`deploy/`](deploy/) (Seção 18 da especificação):
+
+| Arquivo | Para quê |
+|---|---|
+| `instalar.sh` | Instala tudo numa VM Ubuntu 24.04 nova: pacotes, firewall, usuário, código, venv, banco, systemd, nginx, cron e OCI CLI. Pode rodar de novo (idempotente). |
+| `gunicorn.service` | Unidade systemd `plataforma`: 3 workers, socket Unix `/run/plataforma/gunicorn.sock`, proteção do systemd (`ProtectSystem=strict` etc.). |
+| `nginx.conf` | Proxy para o socket, `/static` servido direto, `client_max_body_size 10M`, cabeçalhos de segurança (CSP estrita, HSTS, `X-Frame-Options`…), `X-Request-ID`. |
+| `plataforma.env.exemplo` | Modelo de `/etc/plataforma/plataforma.env` (segredos e caminhos; o `instalar.sh` gera a `SECRET_KEY`). |
+| `flask.sh` | Roda `flask …` como o usuário `plataforma`, com o `.env` de produção (`criar-admin`, `db upgrade`, `shell`). |
+| `backup.sh`, `backup.cron`, `backup.env.exemplo` | Backup diário às 02:17 para o OCI Object Storage, 30 dias de retenção. |
+| `restaurar.sh` | Restauração com conferências (ver [Como restaurar o backup](#como-restaurar-o-backup)). |
+| `atualizar.sh` | Backup, `git pull`, dependências, migrações, restart e conferência do `/saude`. |
+
+Layout na VM:
+
+```
+/opt/plataforma            código (checkout git) e venv/ — dono: plataforma
+/var/lib/plataforma        engprocess.db e pdfs/ (INSTANCE_PATH) — modo 700
+/etc/plataforma            plataforma.env (640 root:plataforma) e backup.env (600 root)
+/var/backups/plataforma    cópias locais dos backups (700 root)
+/run/plataforma            socket do gunicorn (grupo plataforma; o www-data do nginx é membro)
+```
+
+### 1. Criar a VM e abrir a rede
+
+1. Console da Oracle → *Compute* → *Instances* → *Create instance*: imagem **Ubuntu 24.04**,
+   shape **VM.Standard.A1.Flex** (Ampere, Arm) com **2 OCPU e 12 GB** (dentro do gratuito). As
+   VMs AMD de 1 GB funcionam, mas ficam no limite com o WeasyPrint. Guarde a chave SSH.
+2. *Networking* → *Virtual cloud networks* → a VCN da VM → *Security Lists* → *Default Security
+   List* → *Add Ingress Rules*: origem `0.0.0.0/0`, TCP, portas de destino **80** e **443**.
+   (O firewall *dentro* da VM é liberado pelo `instalar.sh`: as imagens Ubuntu da Oracle trazem
+   `iptables` bloqueando tudo menos a 22.)
+3. Aponte o domínio para o IP público da VM. Sem domínio próprio, crie um subdomínio gratuito no
+   [DuckDNS](https://www.duckdns.org) (ex.: `minhaplataforma.duckdns.org`) e informe o IP.
+
+### 2. Instalar
+
+```bash
+ssh ubuntu@IP-DA-VM
+```
+
+```bash
+git clone https://github.com/mnreboucas/engProcess.git /tmp/engProcess
+```
+
+```bash
+sudo DOMINIO=minhaplataforma.duckdns.org /tmp/engProcess/deploy/instalar.sh
+```
+
+O script clona o repositório em `/opt/plataforma` (branch `main`; use `BRANCH=…` para outra),
+termina conferindo o `/saude` pelo socket e lista os próximos passos. Repositório privado:
+passe `REPO_URL` com um token de leitura ou clone antes em `/opt/plataforma`.
+
+### 3. HTTPS (Let's Encrypt)
+
+```bash
+sudo certbot --nginx -d minhaplataforma.duckdns.org --redirect -m voce@exemplo.com --agree-tos -n
+```
+
+O certbot acrescenta o `listen 443 ssl` e o redirecionamento 80 → 443 no site do nginx, e o
+pacote instala o timer `certbot.timer`, que renova sozinho. Para conferir a renovação:
+
+```bash
+sudo certbot renew --dry-run
+```
+
+O cookie de sessão é `Secure` em produção: o login só funciona em HTTPS.
+
+### 4. Primeiro administrador
+
+```bash
+sudo /opt/plataforma/deploy/flask.sh criar-admin
+```
+
+Depois cadastre estações, equipamentos (ou importe o CSV) e usuários pela tela de administração.
+
+### 5. Backup no OCI Object Storage
+
+1. Console → *Storage* → *Buckets* → *Create bucket* (ex.: `plataforma-backups`, *Standard*,
+   privado).
+2. Autenticação do OCI CLI na VM, uma das duas:
+   - **Instance principal** (sem chave na VM, recomendado): crie um *Dynamic Group* com a regra
+     `instance.id = '<OCID da VM>'` e uma *Policy*
+     `Allow dynamic-group <grupo> to manage objects in compartment <compartimento> where target.bucket.name='plataforma-backups'`
+     (mais `read buckets` no compartimento). Em `backup.env`: `OCI_ARGS=--auth instance_principal`.
+   - **Chave de API**: `sudo oci setup config` (cria `/root/.oci/config`) e cadastre a chave
+     pública no seu usuário (console → *My profile* → *API keys*).
+3. Ajuste `/etc/plataforma/backup.env` (`OCI_BUCKET`, `OCI_ARGS`) e rode uma vez à mão:
+
+```bash
+sudo /opt/plataforma/deploy/backup.sh
+```
+
+A saída deve terminar com `enviado para oci://…` e `concluído`. O cron
+(`/etc/cron.d/plataforma-backup`) roda todo dia às 02:17; o log vai para o journal:
+
+```bash
+journalctl -t plataforma-backup --since today
+```
+
+Cada backup é um `plataforma-AAAAMMDD-HHMMSS.tar.gz` (banco copiado com a API de backup online
+do SQLite, sem parar a aplicação, mais a pasta de PDFs emitidos e um `MANIFESTO.txt` com o SHA-256
+do banco e a revisão do código) acompanhado de um `.sha256`. O script mantém `RETENCAO_DIAS` (30)
+dias localmente e no bucket. Guarde também uma cópia de `/etc/plataforma/plataforma.env` fora da
+VM: sem a `SECRET_KEY` as sessões caem (os dados não dependem dela).
+
+### 6. Monitoramento
+
+`GET /saude` é público e responde `{"status": "ok", "banco": "ok", "versao": "1.0.0"}` (503 se o
+banco não responder). Cadastre um monitor HTTP(S) gratuito (ex.: [UptimeRobot](https://uptimerobot.com))
+para `https://minhaplataforma.duckdns.org/saude` a cada 5 min; o tráfego também evita que a
+Oracle considere a VM ociosa.
+
+Logs e serviço:
+
+```bash
+journalctl -u plataforma -f
+```
+
+```bash
+sudo systemctl status plataforma nginx
+```
+
+### 7. Atualizar a aplicação
+
+```bash
+sudo /opt/plataforma/deploy/atualizar.sh
+```
+
+Faz backup, `git pull --ff-only`, instala dependências, aplica migrações, reinicia e confere o
+`/saude`. Se algo falhar depois do pull, volte o código com
+`sudo -u plataforma git -C /opt/plataforma checkout <revisão anterior>` (o script mostra qual) e,
+se a migração já tiver rodado, restaure o backup que ele acabou de fazer.
+
+## Como restaurar o backup
+
+`deploy/restaurar.sh` (como root) aceita três origens:
+
+```bash
+sudo /opt/plataforma/deploy/restaurar.sh --ultimo
+```
+
+```bash
+sudo /opt/plataforma/deploy/restaurar.sh oci:plataforma-20261221-021700.tar.gz
+```
+
+```bash
+sudo /opt/plataforma/deploy/restaurar.sh /var/backups/plataforma/plataforma-20261221-021700.tar.gz
+```
+
+O que ele faz, nesta ordem:
+
+1. Baixa o arquivo e o `.sha256` do bucket (ou usa o local).
+2. **Confere antes de tocar em qualquer coisa:** SHA-256 do arquivo, SHA-256 do banco contra o
+   manifesto e `PRAGMA integrity_check`. Qualquer falha interrompe sem mexer nos dados atuais.
+3. Para o serviço e guarda os dados atuais em `/var/lib/plataforma.antes-<data>`.
+4. Copia banco e PDFs, acerta dono e permissões.
+5. Roda `flask db upgrade` (o backup pode ser de uma versão anterior do código).
+6. Sobe o serviço e confere o `/saude`.
+
+### Restaurar numa VM nova (recuperação de desastre)
+
+1. Crie a VM e a rede (passos 1 e 2 do deploy) e rode o `instalar.sh` — ele cria um banco vazio.
+2. Configure o OCI CLI e o `/etc/plataforma/backup.env` (passo 5) e, se tiver a cópia, recoloque
+   a `SECRET_KEY` antiga em `/etc/plataforma/plataforma.env`.
+3. `sudo /opt/plataforma/deploy/restaurar.sh --ultimo`
+4. HTTPS (passo 3) e aponte o DNS para o novo IP. **Não** rode `criar-admin`: os usuários vêm do
+   backup.
+
+### Como foi testado
+
+- `tests/test_deploy.py` roda os scripts de verdade (bash, sqlite3, tar, sha256sum) contra um
+  simulador do OCI CLI: backup com manifesto e envio ao bucket; retenção local e no bucket;
+  restauração `--ultimo`, `oci:` e local numa pasta de dados vazia, com PDFs idênticos e banco de
+  mesmo conteúdo; guarda dos dados anteriores; recusa de arquivo corrompido e de banco que não
+  confere com o manifesto, sem tocar nos dados atuais.
+- Ensaio de ponta a ponta na Fase 6: o stack de produção (gunicorn pelo `gunicorn.service`,
+  nginx com o `deploy/nginx.conf`, CSP sem erros no navegador) com um estudo API 2000 e um PDF;
+  backup; restauração `--ultimo` num clone limpo do repositório, com venv nova e pasta de dados
+  vazia; `flask db upgrade`, aplicação no ar, `/saude` ok, estudo e PDF de volta.
+- **Na Oracle**, depois do deploy, repita o ensaio numa VM descartável (critério de aceite da
+  Fase 6): crie uma segunda VM, faça "Restaurar numa VM nova" com `--ultimo`, confira login,
+  estudos e PDFs, e apague a VM.
 
 ## Fases de desenvolvimento
 
@@ -314,4 +497,4 @@ restauração testados).
 | 3 | Serviço de PDF base | ✅ Concluída |
 | 4 | Ferramenta API 2000 (cálculo, tela com recálculo ao vivo, dispositivos, checklist, PDF) | ✅ Concluída |
 | 5 | Exportação JSON/Excel, importação CSV, busca, estudo de exemplo | ✅ Concluída |
-| 6 | Deploy na Oracle Cloud | Pendente |
+| 6 | Deploy na Oracle Cloud: `deploy/` (instalação, systemd, nginx, HTTPS, backup, restauração, atualização), `/saude` com versão | ✅ Scripts prontos e testados; execução na VM pelo responsável |

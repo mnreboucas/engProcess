@@ -15,3 +15,7 @@ repos:
       - id: check-yaml
       - id: check-added-large-files
         exclude: ^app/static/fonts/  # fontes do PDF (DejaVu Sans) passam de 500 KB
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.10.0.1
+    hooks:
+      - id: shellcheck

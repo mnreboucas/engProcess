@@ -1,0 +1,41 @@
+# /etc/systemd/system/plataforma.service — aplicação Flask servida pelo gunicorn (Seção 18, item 4).
+[Unit]
+Description=engProcess – plataforma de cálculos de engenharia (gunicorn)
+After=network.target
+
+[Service]
+Type=notify
+User=plataforma
+Group=plataforma
+WorkingDirectory=/opt/plataforma
+EnvironmentFile=/etc/plataforma/plataforma.env
+RuntimeDirectory=plataforma
+RuntimeDirectoryMode=0750
+# Socket com grupo "plataforma": o nginx (www-data) entra nesse grupo (instalar.sh).
+ExecStart=/opt/plataforma/venv/bin/gunicorn \
+    --workers 3 \
+    --bind unix:/run/plataforma/gunicorn.sock \
+    --umask 0007 \
+    --timeout 120 \
+    --access-logfile - \
+    --error-logfile - \
+    wsgi:app
+ExecReload=/bin/kill -s HUP $MAINPID
+KillMode=mixed
+Restart=on-failure
+RestartSec=5
+
+# Endurecimento: só a pasta de dados é gravável.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/plataforma
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

@@ -3,7 +3,7 @@
 Rotas de API (JSON) recebem `{"erro": ...}`; páginas recebem um template amigável.
 """
 
-from flask import Flask, flash, jsonify, redirect, render_template, request, url_for
+from flask import Flask, current_app, flash, jsonify, redirect, render_template, request, url_for
 from flask_wtf.csrf import CSRFError
 from werkzeug.exceptions import HTTPException
 
@@ -17,6 +17,7 @@ _CODIGOS_JSON = {
     403: "sem_permissao",
     404: "nao_encontrado",
     405: "metodo_nao_permitido",
+    413: "arquivo_grande_demais",
     429: "muitas_tentativas",
 }
 
@@ -26,6 +27,7 @@ _TITULOS = {
     403: "Sem permissão",
     404: "Página não encontrada",
     405: "Método não permitido",
+    413: "Arquivo grande demais",
     429: "Muitas tentativas",
     500: "Erro interno",
 }
@@ -71,6 +73,9 @@ def registrar_handlers(app: Flask) -> None:
             return _pagina_erro(
                 429, "Muitas tentativas de login. Aguarde alguns minutos e tente novamente."
             )
+        if status == 413:
+            limite = (current_app.config.get("MAX_CONTENT_LENGTH") or 0) // (1024 * 1024)
+            return _pagina_erro(413, f"O envio passa do limite de {limite} MB.")
         return _pagina_erro(status)
 
     @app.errorhandler(Exception)

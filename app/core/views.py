@@ -61,4 +61,6 @@ def saude():
         current_app.logger.exception("falha na verificação de saúde do banco")
         banco = "erro"
     status = 200 if banco == "ok" else 503
-    return jsonify(status="ok" if status == 200 else "erro", banco=banco), status
+    from app import VERSAO  # noqa: PLC0415
+
+    return jsonify(status="ok" if status == 200 else "erro", banco=banco, versao=VERSAO), status

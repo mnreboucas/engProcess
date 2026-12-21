@@ -1,6 +1,6 @@
 import pytest
 
-from app import create_app
+from app import VERSAO, create_app
 from app.config import obter_config
 
 
@@ -32,7 +32,16 @@ def test_producao_cookies_seguros(monkeypatch, tmp_path):
 def test_saude_publica(client):
     resposta = client.get("/saude")
     assert resposta.status_code == 200
-    assert resposta.get_json() == {"status": "ok", "banco": "ok"}
+    assert resposta.get_json() == {"status": "ok", "banco": "ok", "versao": VERSAO}
+
+
+def test_instance_path_por_variavel(monkeypatch, tmp_path):
+    from app import create_app
+
+    monkeypatch.setenv("INSTANCE_PATH", str(tmp_path / "dados"))
+    app = create_app("teste")
+    assert app.instance_path == str(tmp_path / "dados")
+    assert (tmp_path / "dados").is_dir()
 
 
 def test_estaticos_locais_sem_cdn(client, criar_usuario, logar):
@@ -75,3 +84,10 @@ def test_erro_interno_500_generico(app, client, criar_usuario, logar, caplog):
     resposta = client.get("/explode", headers={"Accept": "application/json"})
     assert resposta.status_code == 500
     assert resposta.get_json() == {"erro": "interno"}
+
+
+def test_envio_acima_do_limite_recebe_413(app, client):
+    app.config["MAX_CONTENT_LENGTH"] = 1024
+    resposta = client.post("/login", data={"email": "x" * 2048})
+    assert resposta.status_code == 413
+    assert "Arquivo grande demais" in resposta.get_data(as_text=True)

@@ -1,0 +1,4 @@
+# /etc/cron.d/plataforma-backup — backup diário às 02:17 (horário da VM). Log no journald.
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root/bin
+17 2 * * * root /opt/plataforma/deploy/backup.sh 2>&1 | systemd-cat -t plataforma-backup
