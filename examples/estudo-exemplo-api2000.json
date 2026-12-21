@@ -1,0 +1,653 @@
+{
+  "formato": "engprocess-estudo",
+  "versao_formato": 1,
+  "exportado_em": "2026-12-21T12:00:00+00:00",
+  "ferramenta": {
+    "slug": "api2000",
+    "nome": "Respiro de tanques (API 2000)",
+    "norma": "API Std 2000, 7ª ed. (2014/2020)"
+  },
+  "versao_calculo": "1.0.0",
+  "identificacao": {
+    "estacao": "ECO JOR",
+    "tag": "TQ-001",
+    "descricao": "Tanque de teto fixo API 650, óleo com alto BSW",
+    "responsavel": "Engenheiro de Exemplo",
+    "data": "21/12/2026",
+    "observacoes": "Estudo de exemplo: reproduz os casos de teste da Seção 17.2."
+  },
+  "estudo": {
+    "numero": "MC-API2000-2026-0001",
+    "titulo": "Avaliação das válvulas PV do TQ-001 (exemplo da Seção 17.2)",
+    "criado_em": "2026-12-21T12:00:00+00:00",
+    "estacao": {
+      "sigla": "ECO JOR",
+      "nome": "Estação Coletora Jordão"
+    },
+    "equipamento": {
+      "tag": "TQ-001",
+      "tipo": "tanque",
+      "descricao": "Tanque de óleo"
+    }
+  },
+  "revisoes": [
+    {
+      "rev": 0,
+      "status": "rascunho",
+      "descricao_revisao": null,
+      "versao_calculo": "1.0.0",
+      "hash_entradas": null,
+      "elaborado_por": "Engenheiro de Exemplo",
+      "verificado_por": null,
+      "aprovado_por": null,
+      "criado_em": "2026-12-21T12:00:00+00:00",
+      "emitido_em": null,
+      "entradas": {
+        "identificacao": {
+          "estacao": "ECO JOR",
+          "tag": "TQ-001",
+          "descricao": "Tanque de teto fixo API 650, óleo com alto BSW",
+          "responsavel": "Engenheiro de Exemplo",
+          "data": "21/12/2026",
+          "observacoes": "Estudo de exemplo: reproduz os casos de teste da Seção 17.2."
+        },
+        "entradas": {
+          "H": 9600.0,
+          "D": 10600.0,
+          "fv": 1.0,
+          "lat": 10.65,
+          "Ri": 1.0,
+          "elev": 0.0,
+          "Vpf": 120.0,
+          "Vpe": 120.0,
+          "TVP": null,
+          "Tarm": 35.0,
+          "hexLike": "N",
+          "FP": null,
+          "Pproj": null,
+          "Vproj": 0.25,
+          "tTeto": 4.76,
+          "frag": "N",
+          "flashSN": "S",
+          "Qflash": 0.0,
+          "F": "sem_isolamento",
+          "Tbolha": null,
+          "L": 334900.0,
+          "M": 86.17
+        },
+        "dispositivos": [
+          {
+            "tag": "PV-1",
+            "tipo": "pv",
+            "fabricante": "Exemplo PV 6\"",
+            "dn": 6.0,
+            "set_pressao": 2.5,
+            "p_alivio": 3.5,
+            "cap_pressao": 900.0,
+            "set_vacuo": 2.0,
+            "v_alivio": 2.5,
+            "cap_vacuo": 1000.0,
+            "corta_chamas": "S",
+            "base_curva": "nm3h",
+            "amin": null,
+            "k": null,
+            "p_alivio_est": null,
+            "patm": 101.325,
+            "tin": 30.0
+          },
+          {
+            "tag": "EV-1",
+            "tipo": "emergencia",
+            "fabricante": "Exemplo escotilha 24\"",
+            "dn": 24.0,
+            "set_pressao": 3.0,
+            "p_alivio": 3.4,
+            "cap_pressao": 21000.0,
+            "set_vacuo": null,
+            "v_alivio": null,
+            "cap_vacuo": null,
+            "corta_chamas": "N",
+            "base_curva": "nm3h",
+            "amin": null,
+            "k": null,
+            "p_alivio_est": null,
+            "patm": 101.325,
+            "tin": 30.0
+          }
+        ],
+        "checklist": [
+          {
+            "item": "3.2.5.2",
+            "resposta": null,
+            "observacao": ""
+          },
+          {
+            "item": "3.2.5.3",
+            "resposta": null,
+            "observacao": ""
+          },
+          {
+            "item": "3.2.5.4",
+            "resposta": null,
+            "observacao": ""
+          },
+          {
+            "item": "3.2.5.6",
+            "resposta": null,
+            "observacao": ""
+          },
+          {
+            "item": "3.2.5.7",
+            "resposta": null,
+            "observacao": ""
+          },
+          {
+            "item": "3.2.5.8",
+            "resposta": null,
+            "observacao": ""
+          },
+          {
+            "item": "3.2.5.10",
+            "resposta": "N",
+            "observacao": "Proteção por alarme de nível (API 2350)."
+          },
+          {
+            "item": "3.2.5.12",
+            "resposta": "S",
+            "observacao": "LV do separador pode falhar aberta: verificar passagem de gás."
+          },
+          {
+            "item": "3.2.5.13",
+            "resposta": null,
+            "observacao": ""
+          },
+          {
+            "item": "3.2.5.14",
+            "resposta": null,
+            "observacao": ""
+          },
+          {
+            "item": "3.2.5.15",
+            "resposta": null,
+            "observacao": ""
+          },
+          {
+            "item": "3.2.5.16",
+            "resposta": null,
+            "observacao": ""
+          },
+          {
+            "item": "3.2.2",
+            "resposta": "S",
+            "observacao": "Óleo vem de separador a 2–3 bar; medir o gás de flash."
+          }
+        ],
+        "premissas": "1. Grau API: 18–22 °API (ANP, Plano de Desenvolvimento de Carmópolis); 23,9 °API para a corrente \"Sergipano Terra\" (ANP 2026). Não entra nas equações de respiro.\n2. Pressão de vapor e ponto de fulgor: sem dado público. Premissa conservadora: volátil e FP < 37,8 °C. Confirmar por ASTM D6377/D323 e D93/D56.\n3. Óleo parafínico: provável aquecimento no tratamento; a temperatura real deve ser conferida no PI. Parafina e borra reduzem a capacidade do PV e do corta-chamas.\n4. Gás de flash: triagem de 1–5 Nm³ por m³ de óleo vindo de separador a 2–3 bar (estimativa). Medir ou simular.\n5. Fogo: base hexano (L = 334.900 J/kg; M = 86,17), conforme a Tabela 5 da API 2000. Tbolha não informado → 15,6 °C (base hexano, Tabela 5).\n6. Limites do tanque API 650 sem Anexo F: pressão ≈ peso do teto (≈ 0,35–0,37 kPa para 4,76 mm); vácuo usual de 0,25 kPa; a folha de dados do tanque prevalece.\n7. Base das vazões: térmicas e de fogo em Nm³/h de ar (0 °C; 101,325 kPa); movimentação de líquido em m³/h reais, aceitos como Nm³/h de ar para T ≤ 49 °C (Tabela D.1)."
+      },
+      "resultados": {
+        "resultados": {
+          "Hm": 9.14,
+          "ATWS": 304.3700626503935,
+          "Vtk": 847.174441337638,
+          "volatil": true,
+          "fator_ench": 2.0,
+          "Y": 0.32,
+          "C": 6.5,
+          "VOT": 138.1419361901933,
+          "VIT": 728.6086923479693,
+          "Vop": 240.0,
+          "Vip": 120.0,
+          "insp_geral": 848.6086923479693,
+          "exp_geral": 378.1419361901933,
+          "anexo_a_aplicavel": true,
+          "fp_baixo": true,
+          "insp_anexo_a": 255.81965502739843,
+          "exp_anexo_a": 385.41965502739845,
+          "a3_col2": 143.01965502739844,
+          "a3_col_exp": 143.01965502739844,
+          "insp_projeto": 848.6086923479693,
+          "exp_projeto": 385.41965502739845,
+          "F": 1.0,
+          "F_rotulo": "Tanque metálico sem isolamento",
+          "Q": 4129700.0,
+          "faixa_tabela3": "acima_260_p_baixa",
+          "T_bolha_K": 288.75,
+          "q_fogo": 20464.54159248613,
+          "q_tabela7": 19910.0,
+          "P_teto_kpa": 0.36656046,
+          "P_teto_mbar": 3.6656046,
+          "P_lim_mbar": 3.6656046,
+          "V_lim_mbar": 2.5,
+          "dispositivos": [
+            {
+              "tag": "PV-1",
+              "tipo": "pv",
+              "tipo_rotulo": "PV (pressão/vácuo)",
+              "cap_pressao_nm3h": 900.0,
+              "cap_vacuo_nm3h": 1000.0,
+              "q_est": null,
+              "status": "OK",
+              "nivel": "success"
+            },
+            {
+              "tag": "EV-1",
+              "tipo": "emergencia",
+              "tipo_rotulo": "Emergência (escotilha)",
+              "cap_pressao_nm3h": 21000.0,
+              "cap_vacuo_nm3h": null,
+              "q_est": null,
+              "status": "OK",
+              "nivel": "success"
+            }
+          ],
+          "cap_p_normal": 900.0,
+          "cap_v": 1000.0,
+          "cap_p_fogo": 21900.0,
+          "corta_chamas_exigido": true,
+          "conclusao": "Os dispositivos instalados ATENDEM aos requisitos de pressão, vácuo e emergência.",
+          "recomendacoes": [],
+          "cenarios": [
+            {
+              "item": "3.2.5.12",
+              "descricao": "Falha de válvula de controle (LV do separador falhando aberta)",
+              "observacao": "LV do separador pode falhar aberta: verificar passagem de gás."
+            },
+            {
+              "item": "3.2.2",
+              "descricao": "Líquido com gás em solução (flash)",
+              "observacao": "Óleo vem de separador a 2–3 bar; medir o gás de flash."
+            }
+          ]
+        },
+        "passos": [
+          {
+            "grupo": "Geometria",
+            "titulo": "Altura molhada",
+            "equacao": "Hm = máx(0; mín(H/1000; 9,14 − elev))",
+            "substituicao": "Hm = máx(0; mín(9,60; 9,14 − 0,00))",
+            "resultado": 9.14,
+            "unidade": "m",
+            "referencia": "Tabela 5, nota a"
+          },
+          {
+            "grupo": "Geometria",
+            "titulo": "Área molhada",
+            "equacao": "ATWS = π · D · Hm",
+            "substituicao": "ATWS = π × 10,60 × 9,140",
+            "resultado": 304.3700626503935,
+            "unidade": "m²",
+            "referencia": "Tabela 5, nota a"
+          },
+          {
+            "grupo": "Geometria",
+            "titulo": "Volume do tanque",
+            "equacao": "Vtk = fv · H · π/4 · D²",
+            "substituicao": "Vtk = 1,00 × 9,60 × π/4 × 10,60²",
+            "resultado": 847.174441337638,
+            "unidade": "m³",
+            "referencia": "§3.3.2.3.1"
+          },
+          {
+            "grupo": "Geometria",
+            "titulo": "Classificação do líquido",
+            "equacao": "volátil = (TVP desconhecida) ou (TVP > 5,0 kPa); fator = 2,0 (volátil) ou 1,0",
+            "substituicao": "TVP não informada",
+            "resultado": "volátil (fator 2,0)",
+            "unidade": "",
+            "referencia": "§3.3.2.2.1; Eq. 1 / Eq. 3"
+          },
+          {
+            "grupo": "Fatores Y e C",
+            "titulo": "Fator Y",
+            "equacao": "Y = f(latitude)",
+            "substituicao": "latitude = 10,65°",
+            "resultado": 0.32,
+            "unidade": "",
+            "referencia": "Tabela 1"
+          },
+          {
+            "grupo": "Fatores Y e C",
+            "titulo": "Fator C",
+            "equacao": "C = f(latitude; pressão de vapor; Tarm)",
+            "substituicao": "latitude = 10,65°; maior/desconhecido, ≥ 25 °C",
+            "resultado": 6.5,
+            "unidade": "",
+            "referencia": "Tabela 2"
+          },
+          {
+            "grupo": "Respiração térmica",
+            "titulo": "Expiração térmica",
+            "equacao": "VOT = Y · Vtk^0,9 · Ri",
+            "substituicao": "VOT = 0,32 × 847,2^0,9 × 1,00",
+            "resultado": 138.1419361901933,
+            "unidade": "Nm³/h",
+            "referencia": "Eq. 7, §3.3.2.3.2"
+          },
+          {
+            "grupo": "Respiração térmica",
+            "titulo": "Inspiração térmica",
+            "equacao": "VIT = C · Vtk^0,7 · Ri",
+            "substituicao": "VIT = 6,5 × 847,2^0,7 × 1,00",
+            "resultado": 728.6086923479693,
+            "unidade": "Nm³/h",
+            "referencia": "Eq. 9, §3.3.2.3.3"
+          },
+          {
+            "grupo": "Movimentação de líquido",
+            "titulo": "Expiração por enchimento",
+            "equacao": "Vop = fator · Vpf",
+            "substituicao": "Vop = 2,0 × 120,0",
+            "resultado": 240.0,
+            "unidade": "Nm³/h",
+            "referencia": "Eq. 3"
+          },
+          {
+            "grupo": "Movimentação de líquido",
+            "titulo": "Inspiração por esvaziamento",
+            "equacao": "Vip = Vpe",
+            "substituicao": "Vip = 120,0",
+            "resultado": 120.0,
+            "unidade": "Nm³/h",
+            "referencia": "Eq. 5"
+          },
+          {
+            "grupo": "Gás de flash",
+            "titulo": "Vazão de gás de flash",
+            "equacao": "Qflash (informado)",
+            "substituicao": "Qflash = 0,0",
+            "resultado": 0.0,
+            "unidade": "Nm³/h",
+            "referencia": "§3.3.2.2.1 c"
+          },
+          {
+            "grupo": "Método geral",
+            "titulo": "Inspiração – método geral",
+            "equacao": "Insp = VIT + Vip",
+            "substituicao": "Insp = 728,6 + 120,0",
+            "resultado": 848.6086923479693,
+            "unidade": "Nm³/h",
+            "referencia": "§3.3.2"
+          },
+          {
+            "grupo": "Método geral",
+            "titulo": "Expiração – método geral",
+            "equacao": "Exp = VOT + Vop + Qflash",
+            "substituicao": "Exp = 138,1 + 240,0 + 0,0",
+            "resultado": 378.1419361901933,
+            "unidade": "Nm³/h",
+            "referencia": "§3.3.2"
+          },
+          {
+            "grupo": "Anexo A",
+            "titulo": "Inspiração – Anexo A",
+            "equacao": "Insp_A = 0,94 · Vpe + A.3 col.2(Vtk)",
+            "substituicao": "Insp_A = 0,94 × 120,0 + 143,02",
+            "resultado": 255.81965502739843,
+            "unidade": "Nm³/h",
+            "referencia": "Anexo A, Tabela A.3 col.2"
+          },
+          {
+            "grupo": "Anexo A",
+            "titulo": "Expiração – Anexo A",
+            "equacao": "Exp_A = 2,02 · Vpf + A.3 col.4 (FP < 37,8 °C)(Vtk) + Qflash",
+            "substituicao": "Exp_A = 2,02 × 120,0 + 143,02 + 0,0",
+            "resultado": 385.41965502739845,
+            "unidade": "Nm³/h",
+            "referencia": "Anexo A, Tabela A.3 col.4 (FP < 37,8 °C)"
+          },
+          {
+            "grupo": "Valores de projeto",
+            "titulo": "Inspiração de projeto",
+            "equacao": "máx(geral; Anexo A)",
+            "substituicao": "máx(848,6; 255,8)",
+            "resultado": 848.6086923479693,
+            "unidade": "Nm³/h",
+            "referencia": "Critério conservador"
+          },
+          {
+            "grupo": "Valores de projeto",
+            "titulo": "Expiração de projeto",
+            "equacao": "máx(geral; Anexo A)",
+            "substituicao": "máx(378,1; 385,4)",
+            "resultado": 385.41965502739845,
+            "unidade": "Nm³/h",
+            "referencia": "Critério conservador"
+          },
+          {
+            "grupo": "Emergência por fogo",
+            "titulo": "Calor absorvido",
+            "equacao": "Q = 4.129.700 (ATWS ≥ 260 m² e P ≤ 7 kPa)",
+            "substituicao": "ATWS = 304,37 m²; Pproj = não informada",
+            "resultado": 4129700.0,
+            "unidade": "W",
+            "referencia": "Tabela 3"
+          },
+          {
+            "grupo": "Emergência por fogo",
+            "titulo": "Temperatura de bolha",
+            "equacao": "T = Tbolha + 273,15",
+            "substituicao": "T = 15,6 + 273,15",
+            "resultado": 288.75,
+            "unidade": "K",
+            "referencia": "Eq. 14; Tabela 5"
+          },
+          {
+            "grupo": "Emergência por fogo",
+            "titulo": "Vazão de emergência (projeto)",
+            "equacao": "q = 906,6 · Q · F / L · √(T / M)",
+            "substituicao": "q = 906,6 × 4.129.700 × 1,0000 / 334.900 × √(288,75 / 86,17)",
+            "resultado": 20464.54159248613,
+            "unidade": "Nm³/h",
+            "referencia": "Eq. 14, §3.3.3"
+          },
+          {
+            "grupo": "Emergência por fogo",
+            "titulo": "Verificação cruzada (base hexano)",
+            "equacao": "Tabela 7 (ATWS ≥ 260 m²) × F",
+            "substituicao": "ATWS = 304,37 m²; F = 1,0000",
+            "resultado": 19910.0,
+            "unidade": "Nm³/h",
+            "referencia": "Tabela 7 / Eq. 16"
+          },
+          {
+            "grupo": "Limites do tanque",
+            "titulo": "Pressão equivalente ao peso do teto",
+            "equacao": "P_teto = ρ_aço · g · t / 1000",
+            "substituicao": "P_teto = 7850 × 9,81 × 0,00476 / 1000",
+            "resultado": 0.36656046,
+            "unidade": "kPa",
+            "referencia": "§3.6.2.5 (estimativa ρ·g·t)"
+          },
+          {
+            "grupo": "Limites do tanque",
+            "titulo": "Limite de pressão",
+            "equacao": "P_lim = (Pproj ou P_teto) · 10",
+            "substituicao": "P_lim = 0,3666 × 10",
+            "resultado": 3.6656046,
+            "unidade": "mbar",
+            "referencia": "Peso do teto"
+          },
+          {
+            "grupo": "Limites do tanque",
+            "titulo": "Limite de vácuo",
+            "equacao": "V_lim = Vproj · 10",
+            "substituicao": "V_lim = 0,250 × 10",
+            "resultado": 2.5,
+            "unidade": "mbar",
+            "referencia": "Folha de dados / API 650"
+          }
+        ],
+        "alertas": [
+          {
+            "nivel": "warning",
+            "mensagem": "Tanque recebe óleo com gás, mas a vazão de flash está zerada: expiração possivelmente subestimada.",
+            "referencia": "§3.3.2.2.1 c"
+          },
+          {
+            "nivel": "info",
+            "mensagem": "TVP não informada: classificado como volátil (fator 2,0).",
+            "referencia": "§3.3.2.2.1"
+          },
+          {
+            "nivel": "info",
+            "mensagem": "Ponto de fulgor desconhecido: corta-chamas considerado obrigatório.",
+            "referencia": "§3.4.1.1"
+          },
+          {
+            "nivel": "info",
+            "mensagem": "Pressão de projeto não informada: usando o limite pelo peso do teto.",
+            "referencia": "§3.6.2.5"
+          }
+        ],
+        "verificacoes": [
+          {
+            "item": "Pressão normal",
+            "criterio": "Cap. pressão normal ≥ expiração de projeto",
+            "status": "ATENDE",
+            "nivel": "success",
+            "percentual": 233.51170296076918,
+            "capacidade": 900.0,
+            "requerido": 385.41965502739845
+          },
+          {
+            "item": "Vácuo",
+            "criterio": "Cap. vácuo ≥ inspiração de projeto",
+            "status": "ATENDE",
+            "nivel": "success",
+            "percentual": 117.8399430759016,
+            "capacidade": 1000.0,
+            "requerido": 848.6086923479693
+          },
+          {
+            "item": "Emergência (fogo)",
+            "criterio": "Cap. pressão total ≥ vazão de emergência (Eq. 14)",
+            "status": "ATENDE",
+            "nivel": "success",
+            "percentual": 107.01436873641441,
+            "capacidade": 21900.0,
+            "requerido": 20464.54159248613
+          },
+          {
+            "item": "Corta-chamas",
+            "criterio": "Exigido; todos os dispositivos de respiro normal têm corta-chamas",
+            "status": "OK",
+            "nivel": "success",
+            "percentual": null
+          }
+        ]
+      }
+    }
+  ],
+  "dispositivos_por_revisao": {
+    "0": [
+      {
+        "tag": "PV-1",
+        "tipo": "pv",
+        "fabricante": "Exemplo PV 6\"",
+        "dn": 6.0,
+        "set_pressao": 2.5,
+        "p_alivio": 3.5,
+        "cap_pressao": 900.0,
+        "set_vacuo": 2.0,
+        "v_alivio": 2.5,
+        "cap_vacuo": 1000.0,
+        "corta_chamas": "S",
+        "base_curva": "nm3h",
+        "amin": null,
+        "k": null,
+        "p_alivio_est": null,
+        "patm": 101.325,
+        "tin": 30.0
+      },
+      {
+        "tag": "EV-1",
+        "tipo": "emergencia",
+        "fabricante": "Exemplo escotilha 24\"",
+        "dn": 24.0,
+        "set_pressao": 3.0,
+        "p_alivio": 3.4,
+        "cap_pressao": 21000.0,
+        "set_vacuo": null,
+        "v_alivio": null,
+        "cap_vacuo": null,
+        "corta_chamas": "N",
+        "base_curva": "nm3h",
+        "amin": null,
+        "k": null,
+        "p_alivio_est": null,
+        "patm": 101.325,
+        "tin": 30.0
+      }
+    ]
+  },
+  "checklist_por_revisao": {
+    "0": [
+      {
+        "item": "3.2.5.2",
+        "resposta": null,
+        "observacao": ""
+      },
+      {
+        "item": "3.2.5.3",
+        "resposta": null,
+        "observacao": ""
+      },
+      {
+        "item": "3.2.5.4",
+        "resposta": null,
+        "observacao": ""
+      },
+      {
+        "item": "3.2.5.6",
+        "resposta": null,
+        "observacao": ""
+      },
+      {
+        "item": "3.2.5.7",
+        "resposta": null,
+        "observacao": ""
+      },
+      {
+        "item": "3.2.5.8",
+        "resposta": null,
+        "observacao": ""
+      },
+      {
+        "item": "3.2.5.10",
+        "resposta": "N",
+        "observacao": "Proteção por alarme de nível (API 2350)."
+      },
+      {
+        "item": "3.2.5.12",
+        "resposta": "S",
+        "observacao": "LV do separador pode falhar aberta: verificar passagem de gás."
+      },
+      {
+        "item": "3.2.5.13",
+        "resposta": null,
+        "observacao": ""
+      },
+      {
+        "item": "3.2.5.14",
+        "resposta": null,
+        "observacao": ""
+      },
+      {
+        "item": "3.2.5.15",
+        "resposta": null,
+        "observacao": ""
+      },
+      {
+        "item": "3.2.5.16",
+        "resposta": null,
+        "observacao": ""
+      },
+      {
+        "item": "3.2.2",
+        "resposta": "S",
+        "observacao": "Óleo vem de separador a 2–3 bar; medir o gás de flash."
+      }
+    ]
+  },
+  "premissas": "1. Grau API: 18–22 °API (ANP, Plano de Desenvolvimento de Carmópolis); 23,9 °API para a corrente \"Sergipano Terra\" (ANP 2026). Não entra nas equações de respiro.\n2. Pressão de vapor e ponto de fulgor: sem dado público. Premissa conservadora: volátil e FP < 37,8 °C. Confirmar por ASTM D6377/D323 e D93/D56.\n3. Óleo parafínico: provável aquecimento no tratamento; a temperatura real deve ser conferida no PI. Parafina e borra reduzem a capacidade do PV e do corta-chamas.\n4. Gás de flash: triagem de 1–5 Nm³ por m³ de óleo vindo de separador a 2–3 bar (estimativa). Medir ou simular.\n5. Fogo: base hexano (L = 334.900 J/kg; M = 86,17), conforme a Tabela 5 da API 2000. Tbolha não informado → 15,6 °C (base hexano, Tabela 5).\n6. Limites do tanque API 650 sem Anexo F: pressão ≈ peso do teto (≈ 0,35–0,37 kPa para 4,76 mm); vácuo usual de 0,25 kPa; a folha de dados do tanque prevalece.\n7. Base das vazões: térmicas e de fogo em Nm³/h de ar (0 °C; 101,325 kPa); movimentação de líquido em m³/h reais, aceitos como Nm³/h de ar para T ≤ 49 °C (Tabela D.1)."
+}

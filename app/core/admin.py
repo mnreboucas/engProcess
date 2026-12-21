@@ -1,14 +1,11 @@
-"""Administração: usuários e perfis, estações e equipamentos (Seção 9). Só perfil `admin`.
+"""Administração: usuários e perfis, estações e equipamentos (Seção 9). Só perfil `admin`."""
 
-A importação de equipamentos por CSV entra na Fase 5.
-"""
-
-from flask import abort, flash, redirect, render_template, request, url_for
+from flask import Response, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 from sqlalchemy import func, select
 
-from app.core import bp
-from app.core.forms import EquipamentoForm, EstacaoForm, UsuarioForm
+from app.core import bp, equipamentos_csv
+from app.core.forms import EquipamentoForm, EstacaoForm, ImportarEquipamentosForm, UsuarioForm
 from app.core.models import (
     PERFIS,
     PERFIS_ROTULOS,
@@ -212,3 +209,43 @@ def admin_equipamento(equipamento_id: int | None = None):
             flash(f"Equipamento {equipamento.tag} salvo.", "success")
             return redirect(url_for("core.admin_equipamentos"))
     return render_template("core/admin/equipamento_form.html", form=form, equipamento=equipamento)
+
+
+@bp.route("/admin/equipamentos/importar", methods=["GET", "POST"])
+def admin_importar_equipamentos():
+    form = ImportarEquipamentosForm()
+    resultado = None
+    if form.validate_on_submit():
+        conteudo = form.arquivo.data.read(equipamentos_csv.TAMANHO_MAXIMO + 1)
+        resultado = equipamentos_csv.importar_equipamentos(conteudo)
+        if resultado.ok:
+            registrar_auditoria(
+                "importar_equipamentos",
+                usuario=current_user,
+                entidade="equipamento",
+                detalhes={"criados": resultado.criados, "atualizados": resultado.atualizados},
+            )
+            db.session.commit()
+            flash(
+                f"Importação concluída: {resultado.criados} equipamento(s) criado(s) e "
+                f"{resultado.atualizados} atualizado(s).",
+                "success",
+            )
+            return redirect(url_for("core.admin_equipamentos"))
+        db.session.rollback()
+    return render_template(
+        "core/admin/importar_equipamentos.html",
+        form=form,
+        resultado=resultado,
+        colunas=equipamentos_csv.COLUNAS,
+        tipos=TIPOS_EQUIPAMENTO,
+    )
+
+
+@bp.get("/admin/equipamentos/modelo.csv")
+def admin_modelo_csv():
+    return Response(
+        "\ufeff" + equipamentos_csv.MODELO_CSV,
+        mimetype="text/csv",
+        headers={"Content-Disposition": "attachment; filename=modelo-equipamentos.csv"},
+    )

@@ -10,7 +10,10 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
   <h1 class="h3 mb-0">Estudos</h1>
   {% if current_user.tem_perfil('engenheiro') and categorias_ferramentas %}
-    <a class="btn btn-primary" href="{{ url_for('core.novo_estudo') }}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Novo estudo</a>
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-outline-primary" href="{{ url_for('core.importar_estudo') }}"><i class="bi bi-upload" aria-hidden="true"></i> Importar JSON</a>
+      <a class="btn btn-primary" href="{{ url_for('core.novo_estudo') }}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Novo estudo</a>
+    </div>
   {% endif %}
 </div>
 

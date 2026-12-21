@@ -94,6 +94,10 @@ ROTULOS_AUDITORIA = {
     "excluir_revisao": "Rascunho excluído",
     "excluir_estudo": "Estudo excluído",
     "download_pdf": "PDF baixado",
+    "download_json": "JSON exportado",
+    "download_excel": "Excel exportado",
+    "importar_estudo": "Estudo importado",
+    "importar_equipamentos": "Equipamentos importados (CSV)",
 }
 
 

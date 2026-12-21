@@ -183,7 +183,12 @@ def test_lista_filtros_e_busca(como, equipe, equipamento):
     assert numeros("") == {a.numero, b.numero}
     assert numeros("?q=óleo") == {a.numero}
     assert numeros("?q=TQ-001") == {a.numero, b.numero}
-    assert numeros(f"?q={b.numero}") == {b.numero}
+    # Número exato vai direto ao estudo; com outros filtros, mostra a lista.
+    resposta = cliente.get(f"/estudos?q={b.numero.lower()}")
+    assert resposta.status_code == 302 and resposta.headers["Location"].endswith(f"/estudos/{b.id}")
+    assert numeros(f"?q={b.numero}&status=em_verificacao") == {b.numero}
+    assert numeros("?q=EXEMPLO-2026") == {a.numero, b.numero}
+    assert numeros("?q=Jordão") == {a.numero, b.numero}  # nome da estação
     assert numeros("?status=em_verificacao") == {b.numero}
     assert numeros("?status=emitido") == set()
     assert numeros(f"?estacao={equipamento.estacao_id}&ferramenta=exemplo") == {a.numero, b.numero}

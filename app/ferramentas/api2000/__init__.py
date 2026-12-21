@@ -10,7 +10,7 @@ from flask import Blueprint
 from app.core.registry import Ferramenta
 from app.ferramentas.api2000 import views
 from app.ferramentas.api2000.calc import VERSAO_CALCULO, calcular
-from app.ferramentas.api2000.relatorio import TITULO_PDF, contexto_pdf
+from app.ferramentas.api2000.relatorio import TITULO_PDF, contexto_pdf, planilha
 from app.ferramentas.api2000.schema import Entradas
 
 bp = Blueprint("api2000", __name__, template_folder="templates", static_folder="static")
@@ -31,4 +31,5 @@ FERRAMENTA = Ferramenta(
     template_pdf="api2000/pdf.html",
     contexto_pdf=contexto_pdf,
     titulo_pdf=TITULO_PDF,
+    planilha=planilha,
 )

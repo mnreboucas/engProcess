@@ -32,14 +32,18 @@ def _ascii(texto: str) -> str:
     return unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode("ascii")
 
 
-def nome_arquivo(revisao: Revisao) -> str:
+def nome_seguro(bruto: str) -> str:
+    """Só letras, números, espaço, hífen e ponto (nome de arquivo portátil)."""
+    limpo = re.sub(r"[^A-Za-z0-9 .-]+", " ", _ascii(bruto))
+    return re.sub(r" {2,}", " ", limpo).strip(" .")
+
+
+def nome_arquivo(revisao: Revisao, extensao: str = "pdf") -> str:
     """`MC-API2000-2026-0001 Rev 0 - TQ-001 - ECO JOR.pdf` (só letras, números, espaço, - e .)."""
     estudo = revisao.estudo
     equipamento = estudo.equipamento
     bruto = f"{estudo.numero} Rev {revisao.rev} - {equipamento.tag} - {equipamento.estacao.sigla}"
-    limpo = re.sub(r"[^A-Za-z0-9 .-]+", " ", _ascii(bruto))
-    limpo = re.sub(r" {2,}", " ", limpo).strip(" .")
-    return f"{limpo}.pdf"
+    return f"{nome_seguro(bruto)}.{extensao}"
 
 
 def pasta_pdfs() -> Path:

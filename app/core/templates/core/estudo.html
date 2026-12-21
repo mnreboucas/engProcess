@@ -28,6 +28,14 @@
         <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Pré-visualizar PDF
       </a>
     {% endif %}
+    <div class="btn-group" role="group" aria-label="Exportar">
+      <a class="btn btn-outline-secondary" href="{{ url_for('core.exportar_excel', revisao_id=revisao.id) }}">
+        <i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i> Excel
+      </a>
+      <a class="btn btn-outline-secondary" href="{{ url_for('core.exportar_json', estudo_id=estudo.id) }}">
+        <i class="bi bi-filetype-json" aria-hidden="true"></i> JSON
+      </a>
+    </div>
     {% if 'nova_revisao' in acoes %}
       <form method="post" action="{{ url_for('core.acao_nova_revisao', estudo_id=estudo.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

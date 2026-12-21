@@ -36,6 +36,9 @@ from app.logging_config import obter_logger
 
 log = obter_logger("estudos")
 
+# Downloads ficam na auditoria, mas não poluem o histórico do estudo.
+ACOES_FORA_DO_HISTORICO = ("download_pdf", "download_json", "download_excel")
+
 
 class PaginacaoLinhas(SelectPagination):
     """Como `db.paginate`, mas devolve linhas inteiras (estudo, revisão atual)."""
@@ -93,14 +96,23 @@ def estudos():
     form.validate()
     consulta, atual = consulta_estudos(current_user)
 
-    if form.q.data:
-        termo = f"%{form.q.data.strip()}%"
+    busca = (form.q.data or "").strip()
+    if busca:
+        # Número exato (busca rápida da navbar): vai direto ao estudo.
+        exato = db.session.scalar(
+            consulta.where(func.upper(Estudo.numero) == busca.upper()).limit(1)
+        )
+        if exato is not None and len(request.args) == 1:
+            return redirect(url_for("core.estudo", estudo_id=exato.id))
+        termo = f"%{busca}%"
         consulta = consulta.where(
             or_(
                 Estudo.numero.ilike(termo),
                 Estudo.titulo.ilike(termo),
                 Equipamento.tag.ilike(termo),
+                Equipamento.descricao.ilike(termo),
                 Estacao.sigla.ilike(termo),
+                Estacao.nome.ilike(termo),
             )
         )
     if form.ferramenta.data:
@@ -184,7 +196,7 @@ def _historico(estudo: Estudo) -> list[Auditoria]:
     ids_revisoes = [r.id for r in estudo.revisoes]
     return db.session.scalars(
         select(Auditoria)
-        .where(Auditoria.acao != "download_pdf")
+        .where(Auditoria.acao.not_in(ACOES_FORA_DO_HISTORICO))
         .where(
             or_(
                 (Auditoria.entidade == "estudo") & (Auditoria.entidade_id == estudo.id),

@@ -10,12 +10,15 @@
     </select>
     <button class="btn btn-sm btn-outline-primary" type="submit">Filtrar</button>
   </form>
-  <a class="btn btn-primary" href="{{ url_for('core.admin_equipamento') }}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Novo equipamento</a>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-primary" href="{{ url_for('core.admin_importar_equipamentos') }}"><i class="bi bi-upload" aria-hidden="true"></i> Importar CSV</a>
+    <a class="btn btn-primary" href="{{ url_for('core.admin_equipamento') }}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Novo equipamento</a>
+  </div>
 </div>
 {% if equipamentos %}
 <div class="table-responsive">
   <table class="table table-hover align-middle">
-    <caption class="text-body-secondary small">{{ equipamentos | length }} equipamento(s). Importação por CSV disponível em versão futura.</caption>
+    <caption class="text-body-secondary small">{{ equipamentos | length }} equipamento(s).</caption>
     <thead><tr><th scope="col">Tag</th><th scope="col">Estação</th><th scope="col">Tipo</th><th scope="col">Descrição</th></tr></thead>
     <tbody>
       {% for e in equipamentos %}

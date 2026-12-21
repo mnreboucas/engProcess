@@ -1,0 +1,34 @@
+{% extends "core/base.html" %}
+{% from "core/_campo.html" import campo %}
+{% block titulo %}Importar estudo{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('core.painel') }}">Painel</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('core.estudos') }}">Estudos</a></li>
+<li class="breadcrumb-item active" aria-current="page">Importar</li>
+{% endblock %}
+{% block conteudo %}
+<h1 class="h3 mb-4">Importar estudo</h1>
+{% if erros %}
+  <div class="alert alert-danger" role="alert">
+    <h2 class="h6 alert-heading">Não foi possível importar o arquivo</h2>
+    <ul class="mb-0">{% for e in erros %}<li>{{ e }}</li>{% endfor %}</ul>
+  </div>
+{% endif %}
+<div class="card col-lg-8">
+  <div class="card-body">
+    <form method="post" enctype="multipart/form-data" novalidate>
+      {{ form.hidden_tag() }}
+      {{ campo(form.arquivo, ajuda="Arquivo .json gerado por “Exportar JSON” na página de um estudo (até 2 MB).") }}
+      {{ campo(form.equipamento, ajuda="Por padrão, usa o equipamento cadastrado com a mesma estação e tag do arquivo.") }}
+      {{ campo(form.titulo, ajuda="Opcional. Vazio: usa o título do arquivo.") }}
+      <p class="small text-body-secondary">
+        Um estudo novo é criado, com número próprio, e a última revisão do arquivo vira a Rev 0 em rascunho.
+        Se o arquivo foi calculado com outra versão do cálculo, o rascunho abre com o aviso de versão
+        desatualizada e o botão para recalcular.
+      </p>
+      {{ form.enviar(class="btn btn-primary") }}
+      <a class="btn btn-link" href="{{ url_for('core.estudos') }}">Cancelar</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

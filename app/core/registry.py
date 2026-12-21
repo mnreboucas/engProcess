@@ -35,6 +35,11 @@ class Ferramenta:
     # Opcional: recebe o contexto do PDF e devolve variáveis extras para o template_pdf.
     contexto_pdf: Callable[[dict], dict] | None = None
     titulo_pdf: str | None = None  # padrão: "Memória de cálculo – <nome>"
+    # Opcional: linhas das abas Entradas, Resultados e Dispositivos do Excel (Seção 16.2).
+    # Recebe {entradas, resultados, passos, alertas, verificacoes, revisao} e devolve
+    # {"entradas": [(campo, valor, unidade, origem)], "resultados": [(grandeza, valor, unidade,
+    # referência)], "dispositivos": {"colunas": [...], "linhas": [[...]]} | None}.
+    planilha: Callable[[dict], dict] | None = None
 
 
 def descobrir_ferramentas(app: Flask, pacote: ModuleType | None = None) -> dict[str, Ferramenta]:

@@ -1,0 +1,47 @@
+{% extends "core/admin/_base.html" %}
+{% from "core/_campo.html" import campo %}
+{% block breadcrumb_admin %}
+<li class="breadcrumb-item"><a href="{{ url_for('core.admin_equipamentos') }}">Equipamentos</a></li>
+<li class="breadcrumb-item active" aria-current="page">Importar CSV</li>
+{% endblock %}
+{% block admin %}
+{% if resultado and resultado.erros %}
+  <div class="alert alert-danger" role="alert">
+    <h2 class="h6 alert-heading">Nenhum equipamento foi importado. Corrija o arquivo e envie de novo.</h2>
+    <div class="table-responsive">
+      <table class="table table-sm mb-0 bg-transparent">
+        <thead><tr><th scope="col">Linha</th><th scope="col">Problema</th></tr></thead>
+        <tbody>
+          {% for linha, mensagem in resultado.erros %}
+            <tr><td>{{ linha if linha else '—' }}</td><td>{{ mensagem }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endif %}
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card"><div class="card-body">
+      <h2 class="h5 mb-3">Importar equipamentos (CSV)</h2>
+      <form method="post" enctype="multipart/form-data" novalidate>
+        {{ form.hidden_tag() }}
+        {{ campo(form.arquivo, ajuda="Até 1 MB. Separador vírgula ou ponto e vírgula; UTF-8 ou Windows-1252.") }}
+        {{ form.enviar(class="btn btn-primary") }}
+        <a class="btn btn-link" href="{{ url_for('core.admin_equipamentos') }}">Cancelar</a>
+      </form>
+    </div></div>
+  </div>
+  <div class="col-lg-6">
+    <h2 class="h6">Formato</h2>
+    <ul class="small">
+      <li>Primeira linha com os nomes das colunas: <code>{{ colunas | join(';') }}</code> (<code>descricao</code> é opcional).</li>
+      <li>A estação precisa estar cadastrada (pela sigla).</li>
+      <li>Tipos aceitos: {% for chave, rotulo in tipos.items() %}<code>{{ chave }}</code> ({{ rotulo }}){{ ', ' if not loop.last else '.' }}{% endfor %}</li>
+      <li>Tag já cadastrada na estação: tipo e descrição são atualizados.</li>
+      <li>Qualquer linha com erro cancela a importação inteira.</li>
+    </ul>
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('core.admin_modelo_csv') }}"><i class="bi bi-download" aria-hidden="true"></i> Baixar modelo CSV</a>
+  </div>
+</div>
+{% endblock %}

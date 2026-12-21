@@ -2,6 +2,7 @@
 
 from flask import current_app
 from flask_wtf import FlaskForm
+from flask_wtf.file import FileAllowed, FileField, FileRequired
 from wtforms import (
     BooleanField,
     DateField,
@@ -47,6 +48,19 @@ class NovoEstudoForm(FlaskForm):
     equipamento = SelectField("Equipamento", coerce=int, validators=[DataRequired()])
     titulo = StringField("Título", validators=[DataRequired(), Length(max=200)])
     enviar = SubmitField("Criar estudo")
+
+
+class ImportarEstudoForm(FlaskForm):
+    arquivo = FileField(
+        "Arquivo JSON exportado",
+        validators=[
+            FileRequired("Escolha o arquivo."),
+            FileAllowed(["json"], "Envie o arquivo .json exportado de um estudo."),
+        ],
+    )
+    equipamento = SelectField("Equipamento", coerce=int, validators=[Optional()])
+    titulo = StringField("Título", validators=[Optional(), Length(max=200)])
+    enviar = SubmitField("Importar estudo")
 
 
 class EnviarForm(FlaskForm):
@@ -110,3 +124,14 @@ class EquipamentoForm(FlaskForm):
     tipo = SelectField("Tipo", validators=[DataRequired()])
     descricao = StringField("Descrição", validators=[Optional(), Length(max=200)])
     enviar = SubmitField("Salvar")
+
+
+class ImportarEquipamentosForm(FlaskForm):
+    arquivo = FileField(
+        "Arquivo CSV",
+        validators=[
+            FileRequired("Escolha o arquivo."),
+            FileAllowed(["csv", "txt"], "Envie um arquivo .csv."),
+        ],
+    )
+    enviar = SubmitField("Importar")

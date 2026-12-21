@@ -4,8 +4,8 @@ Plataforma web de ferramentas de cálculo de engenharia para instalações de pr
 onshore: estudos com revisões, fluxo de emissão (rascunho → verificado → emitido) e memórias de
 cálculo em PDF. A primeira ferramenta será o dimensionamento de válvulas PV pela API Std 2000.
 
-> **Status:** Fases 1 a 4 (esqueleto, núcleo de estudos, serviço de PDF e ferramenta API 2000)
-> concluídas. Ver [Fases](#fases-de-desenvolvimento).
+> **Status:** Fases 1 a 5 concluídas: esqueleto, núcleo de estudos, serviço de PDF, ferramenta
+> API 2000, e exportação, importação e busca. Ver [Fases](#fases-de-desenvolvimento).
 
 ## Requisitos
 
@@ -83,6 +83,7 @@ app/
 │   ├── api2000/         # respiro de tanques e avaliação de válvulas PV (API Std 2000)
 │   └── exemplo/         # ferramenta mínima de demonstração: conversor de unidades
 └── static/              # vendor/ (Bootstrap), css/app.css, js/app.js
+examples/                # estudo-exemplo-api2000.json (casos da Seção 17.2)
 migrations/              # Alembic (Flask-Migrate)
 tests/                   # testes do núcleo
 ```
@@ -197,6 +198,43 @@ localmente.
 - **Testes:** `app/ferramentas/api2000/tests/test_calc.py` reproduz os casos da Seção 17.2 com
   tolerância de ±0,5%. `tests/test_api2000.py` cobre a tela, a gravação, o banner de versão e o PDF.
 
+## Exportação, importação e busca
+
+- **Exportar JSON** (botão "JSON" na página do estudo, `GET /estudos/<id>/exportar.json`):
+  - o estudo completo, com as revisões que o usuário pode ver (o leitor recebe só as emitidas);
+  - chaves da Seção 16.1: `identificacao`, `estudo`, `revisoes` (entradas, resultados, versão do
+    cálculo, hash e assinaturas), `dispositivos_por_revisao`, `checklist_por_revisao`,
+    `premissas`, `versao_calculo` e `exportado_em`.
+- **Importar JSON** (Estudos → "Importar JSON", só engenheiro):
+  - cria um estudo novo, com número próprio; a última revisão do arquivo vira a Rev 0 em rascunho;
+  - o equipamento é o de mesma estação e tag do arquivo, ou outro escolhido no formulário;
+  - as entradas são validadas com o schema da ferramenta;
+  - mesma versão do cálculo: recalcula e reproduz os resultados exportados;
+  - outra versão: mantém os resultados do arquivo e o rascunho abre com o aviso "Recalcular"
+    (Seção 5.4).
+- **Excel** (botão "Excel", `GET /revisoes/<id>/excel`): abas Entradas, Resultados, Passos,
+  Dispositivos e Verificações (Seção 16.2). Cabeçalho em negrito, primeira linha congelada e
+  larguras ajustadas. A ferramenta preenche Entradas, Resultados e Dispositivos pelo campo
+  opcional `Ferramenta.planilha`. Sem ele, o núcleo lista as entradas e os resultados como estão.
+- **Equipamentos por CSV** (Administração → Equipamentos → "Importar CSV"):
+  - colunas `estacao_sigla`, `tag`, `tipo` e `descricao` (opcional);
+  - separador vírgula ou ponto e vírgula; UTF-8 ou Windows-1252;
+  - o tipo pode ser a chave (`tanque`) ou o rótulo (`Tanque`);
+  - tag já cadastrada na estação: tipo e descrição são atualizados;
+  - qualquer linha inválida cancela a importação inteira, e os erros são listados com o número da
+    linha;
+  - há um modelo para baixar na própria tela.
+- **Busca:**
+  - o campo da barra superior (no celular, no menu lateral) procura por número ou título do
+    estudo, tag ou descrição do equipamento e sigla ou nome da estação;
+  - um número de estudo exato abre o estudo direto;
+  - a lista de estudos combina a busca com os filtros.
+- **Auditoria:** exportações e importações são registradas. Os downloads (PDF, JSON e Excel) não
+  aparecem no histórico do estudo.
+- **Estudo de exemplo:** `examples/estudo-exemplo-api2000.json` tem as entradas, dispositivos,
+  checklist e premissas dos casos da Seção 17.2. `tests/test_intercambio.py` importa o arquivo,
+  reexporta e confere que os resultados são os mesmos.
+
 ## Logging
 
 Cada linha segue o formato `timestamp | nível | logger | mensagem | request_id=… | extras`, por
@@ -275,5 +313,5 @@ restauração testados).
 | 2 | Núcleo de estudos: estações, equipamentos, estudos, revisões, fluxo de status, auditoria | ✅ Concluída |
 | 3 | Serviço de PDF base | ✅ Concluída |
 | 4 | Ferramenta API 2000 (cálculo, tela com recálculo ao vivo, dispositivos, checklist, PDF) | ✅ Concluída |
-| 5 | Exportação JSON/Excel, importação CSV, busca, estudo de exemplo | Pendente |
+| 5 | Exportação JSON/Excel, importação CSV, busca, estudo de exemplo | ✅ Concluída |
 | 6 | Deploy na Oracle Cloud | Pendente |

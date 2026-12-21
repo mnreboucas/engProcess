@@ -24,12 +24,13 @@
       <i class="bi bi-calculator" aria-hidden="true"></i> engProcess
     </a>
 
-    <form class="d-none d-md-flex flex-grow-1 mx-lg-4" role="search" aria-label="Busca rápida">
+    <form class="d-none d-md-flex flex-grow-1 mx-lg-4" role="search" aria-label="Busca rápida"
+          method="get" action="{{ url_for('core.estudos') }}">
       <label for="busca-rapida" class="visually-hidden">Busca rápida</label>
-      <input id="busca-rapida" class="form-control form-control-sm" type="search"
-             placeholder="Buscar estudo, tag ou estação (em breve)" disabled
-             aria-describedby="busca-rapida-ajuda">
-      <span id="busca-rapida-ajuda" class="visually-hidden">A busca fica disponível em uma próxima versão.</span>
+      <input id="busca-rapida" name="q" class="form-control form-control-sm" type="search"
+             placeholder="Buscar estudo, tag ou estação" value="{{ request.args.get('q', '') if request.endpoint == 'core.estudos' else '' }}"
+             aria-describedby="busca-rapida-ajuda" maxlength="100">
+      <span id="busca-rapida-ajuda" class="visually-hidden">Busca por número ou título do estudo, tag do equipamento ou estação. Enter para buscar.</span>
     </form>
 
     <ul class="navbar-nav ms-auto">
@@ -63,12 +64,18 @@
       <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Fechar"></button>
     </div>
     <div class="offcanvas-body d-block p-0">
+      <form class="d-md-none px-3 pt-3" role="search" aria-label="Busca rápida (celular)"
+            method="get" action="{{ url_for('core.estudos') }}">
+        <label for="busca-rapida-celular" class="visually-hidden">Busca rápida</label>
+        <input id="busca-rapida-celular" name="q" class="form-control form-control-sm" type="search"
+               placeholder="Buscar estudo, tag ou estação" maxlength="100">
+      </form>
       <nav class="p-3" aria-label="Ferramentas">
         <a class="nav-link px-2 mb-1 {% if request.endpoint == 'core.painel' %}active fw-semibold{% endif %}"
            href="{{ url_for('core.painel') }}" {% if request.endpoint == 'core.painel' %}aria-current="page"{% endif %}>
           <i class="bi bi-grid" aria-hidden="true"></i> Painel
         </a>
-        {% set em_estudos = request.endpoint in ('core.estudos', 'core.estudo', 'core.novo_estudo') %}
+        {% set em_estudos = request.endpoint in ('core.estudos', 'core.estudo', 'core.novo_estudo', 'core.importar_estudo') %}
         <a class="nav-link px-2 mb-1 {% if em_estudos %}active fw-semibold{% endif %}"
            href="{{ url_for('core.estudos') }}" {% if em_estudos %}aria-current="page"{% endif %}>
           <i class="bi bi-folder2-open" aria-hidden="true"></i> Estudos
