@@ -96,6 +96,12 @@ log "4/9 código em $APP_DIR"
 if [[ ! -d "$APP_DIR/.git" ]]; then
     install -d -m 755 -o "$USUARIO" -g "$USUARIO" "$APP_DIR"
     sudo -u "$USUARIO" git clone --branch "$BRANCH" "$REPO_URL" "$APP_DIR"
+else
+    # Nova execução: traz o código do branch pedido (os arquivos de deploy/ vêm daqui).
+    chown -R "$USUARIO:$USUARIO" "$APP_DIR"
+    sudo -u "$USUARIO" git -C "$APP_DIR" fetch --quiet origin "$BRANCH"
+    sudo -u "$USUARIO" git -C "$APP_DIR" checkout --quiet -B "$BRANCH" "origin/$BRANCH"
+    echo "Código atualizado: $(sudo -u "$USUARIO" git -C "$APP_DIR" log --oneline -1)"
 fi
 chown -R "$USUARIO:$USUARIO" "$APP_DIR"
 chmod 755 "$APP_DIR"
