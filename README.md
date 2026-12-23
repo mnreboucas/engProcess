@@ -43,7 +43,7 @@ obrigatória e os cookies são `Secure`.
 | `flask criar-admin` | Cria um usuário com perfil `admin`. Aceita `--nome`, `--email`, `--matricula` e `--crea`; a senha é pedida no prompt |
 | `flask db upgrade` | Aplica as migrações pendentes |
 | `flask db migrate -m "descrição"` | Gera uma migração depois de alterar modelos |
-| `GET /saude` | Verificação de saúde (pública), retorna `{"status": "ok", "banco": "ok"}` |
+| `GET /saude` | Verificação de saúde (pública), retorna `{"status": "ok", "banco": "ok", "versao": "1.0.0"}` |
 
 ## Como testar
 
@@ -308,7 +308,7 @@ Arquivos em [`deploy/`](deploy/) (Seção 18 da especificação):
 
 | Arquivo | Para quê |
 |---|---|
-| `instalar.sh` | Instala tudo numa VM Ubuntu 24.04 nova: pacotes, firewall, usuário, código, venv, banco, systemd, nginx, cron e OCI CLI. Pode rodar de novo (idempotente). |
+| `instalar.sh` | Instala tudo num servidor Ubuntu 24.04 ou 22.04: pacotes, firewall (`ufw` se estiver ativo; senão `iptables`), usuário, código, venv, banco, systemd, nginx, cron e OCI CLI. Pode rodar de novo (idempotente). |
 | `gunicorn.service` | Unidade systemd `plataforma`: 3 workers, socket Unix `/run/plataforma/gunicorn.sock`, proteção do systemd (`ProtectSystem=strict` etc.). |
 | `nginx.conf` | Proxy para o socket, `/static` servido direto, `client_max_body_size 10M`, cabeçalhos de segurança (CSP estrita, HSTS, `X-Frame-Options`…), `X-Request-ID`. |
 | `plataforma.env.exemplo` | Modelo de `/etc/plataforma/plataforma.env` (segredos e caminhos; o `instalar.sh` gera a `SECRET_KEY`). |
@@ -326,6 +326,17 @@ Layout na VM:
 /var/backups/plataforma    cópias locais dos backups (700 root)
 /run/plataforma            socket do gunicorn (grupo plataforma; o www-data do nginx é membro)
 ```
+
+### Sistema operacional
+
+**Ubuntu 24.04 LTS** (recomendado) ou **22.04 LTS**. No 22.04 o Python 3.12 não está nos
+repositórios oficiais: o `instalar.sh` adiciona o PPA [deadsnakes](https://launchpad.net/~deadsnakes/+archive/ubuntu/ppa)
+e instala o `python3.12` de lá (testado num Ubuntu 22.04.5 limpo). O suporte padrão do 22.04
+termina em abril de 2027; planeje a migração para o 24.04 (`do-release-upgrade`).
+
+Servidor que já hospeda outros sites no nginx: o `instalar.sh` só acrescenta o site da
+plataforma, mas **desativa o site `default`** (o arquivo fica em `sites-available` e pode ser
+reativado com `ln -s`). Se as portas 80/443 já forem do Apache, resolva isso antes.
 
 ### 1. Criar a VM e abrir a rede
 
