@@ -114,6 +114,8 @@ systemctl daemon-reload
 systemctl enable plataforma
 systemctl restart plataforma
 sed "s/DOMINIO/$DOMINIO/g" "$APP_DIR/deploy/nginx.conf" > /etc/nginx/sites-available/plataforma
+# Sem IPv6 na máquina (alguns VPS), "listen [::]:80" impede o nginx de subir.
+[[ -s /proc/net/if_inet6 ]] || sed -i '/listen \[::\]:80;/d' /etc/nginx/sites-available/plataforma
 ln -sf /etc/nginx/sites-available/plataforma /etc/nginx/sites-enabled/plataforma
 rm -f /etc/nginx/sites-enabled/default
 nginx -t
