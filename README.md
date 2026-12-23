@@ -310,6 +310,7 @@ Arquivos em [`deploy/`](deploy/) (Seção 18 da especificação):
 |---|---|
 | `instalar.sh` | Instala tudo num servidor Ubuntu 24.04 ou 22.04: pacotes, firewall (`ufw` se estiver ativo; senão `iptables`), usuário, código, venv, banco, systemd, nginx, cron e OCI CLI. Pode rodar de novo (idempotente). |
 | `gunicorn.service` | Unidade systemd `plataforma`: 3 workers, socket Unix `/run/plataforma/gunicorn.sock`, proteção do systemd (`ProtectSystem=strict` etc.). |
+| `caddy.conf` | Alternativa ao nginx para servidores que já usam o **Caddy**: mesmo proxy, estáticos, limite de 10 MB e cabeçalhos; HTTPS automático. |
 | `nginx.conf` | Proxy para o socket, `/static` servido direto, `client_max_body_size 10M`, cabeçalhos de segurança (CSP estrita, HSTS, `X-Frame-Options`…), `X-Request-ID`. |
 | `plataforma.env.exemplo` | Modelo de `/etc/plataforma/plataforma.env` (segredos e caminhos; o `instalar.sh` gera a `SECRET_KEY`). |
 | `flask.sh` | Roda `flask …` como o usuário `plataforma`, com o `.env` de produção (`criar-admin`, `db upgrade`, `shell`). |
@@ -334,9 +335,20 @@ repositórios oficiais: o `instalar.sh` adiciona o PPA [deadsnakes](https://laun
 e instala o `python3.12` de lá (testado num Ubuntu 22.04.5 limpo). O suporte padrão do 22.04
 termina em abril de 2027; planeje a migração para o 24.04 (`do-release-upgrade`).
 
-Servidor que já hospeda outros sites no nginx: o `instalar.sh` só acrescenta o site da
-plataforma, mas **desativa o site `default`** (o arquivo fica em `sites-available` e pode ser
-reativado com `ln -s`). Se as portas 80/443 já forem do Apache, resolva isso antes.
+### Servidor que já hospeda outros sites
+
+- **Caddy já rodando** (detectado pelo processo `caddy` e por `/etc/caddy/Caddyfile`): o
+  `instalar.sh` não instala nginx nem certbot. Grava o site em `/etc/caddy/plataforma.caddy`,
+  acrescenta `import /etc/caddy/plataforma.caddy` ao fim do `Caddyfile` (com cópia
+  `Caddyfile.antes-plataforma-<data>`), valida (se não validar, restaura a cópia e para sem
+  recarregar nada), põe o usuário `caddy` no grupo `plataforma` (acesso ao socket) e reinicia o
+  Caddy uma vez (o grupo novo só vale num processo novo; os outros sites ficam fora do ar por
+  cerca de um segundo). O HTTPS é emitido e renovado pelo Caddy assim que o DNS apontar para o
+  servidor: pule o passo 3. Para forçar a escolha: `SERVIDOR_WEB=caddy` ou `SERVIDOR_WEB=nginx`.
+- **nginx com outros sites:** o `instalar.sh` só acrescenta o site da plataforma, mas
+  **desativa o site `default`** (o arquivo fica em `sites-available` e pode ser reativado com
+  `ln -s`).
+- **Apache nas portas 80/443:** resolva antes; o instalador não configura o Apache.
 
 ### 1. Criar a VM e abrir a rede
 
@@ -369,6 +381,9 @@ termina conferindo o `/saude` pelo socket e lista os próximos passos. Repositó
 passe `REPO_URL` com um token de leitura ou clone antes em `/opt/plataforma`.
 
 ### 3. HTTPS (Let's Encrypt)
+
+Com o Caddy, nada a fazer: ele emite o certificado sozinho. Acompanhe com
+`journalctl -u caddy -f` (procure por `certificate obtained successfully`). Com o nginx:
 
 ```bash
 sudo certbot --nginx -d minhaplataforma.duckdns.org --redirect -m voce@exemplo.com --agree-tos -n

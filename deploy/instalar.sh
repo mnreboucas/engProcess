@@ -4,8 +4,9 @@
 #
 # Uso (como root):
 #   DOMINIO=plataforma.exemplo.duckdns.org ./instalar.sh
-# Variáveis opcionais: REPO_URL, BRANCH (padrão main), INSTALAR_OCI_CLI=0 para pular o OCI CLI.
-# Depois: certbot (HTTPS), criar-admin e configurar o backup (ver README, "Deploy").
+# Variáveis opcionais: REPO_URL, BRANCH (padrão main), INSTALAR_OCI_CLI=0 para pular o OCI CLI,
+# SERVIDOR_WEB=caddy|nginx (padrão: caddy se ele já está rodando; senão nginx).
+# Depois: HTTPS (certbot no nginx; automático no Caddy), criar-admin e backup (README, "Deploy").
 set -euo pipefail
 
 DOMINIO="${DOMINIO:?defina DOMINIO, ex.: DOMINIO=plataforma.exemplo.duckdns.org}"
@@ -30,6 +31,20 @@ case "${VERSION_ID:-}" in
 esac
 PYTHON_APP=python3.12
 
+# Servidor web: o Caddy, se já está rodando com /etc/caddy/Caddyfile (ou SERVIDOR_WEB=caddy);
+# senão o nginx. Os dois não podem disputar as portas 80/443.
+SERVIDOR_WEB="${SERVIDOR_WEB:-}"
+if [[ -z "$SERVIDOR_WEB" ]]; then
+    if pgrep -x caddy > /dev/null && [[ -f /etc/caddy/Caddyfile ]]; then
+        SERVIDOR_WEB=caddy
+    else
+        SERVIDOR_WEB=nginx
+    fi
+fi
+[[ "$SERVIDOR_WEB" == caddy || "$SERVIDOR_WEB" == nginx ]] \
+    || { echo "SERVIDOR_WEB deve ser caddy ou nginx."; exit 1; }
+echo "Servidor web: $SERVIDOR_WEB"
+
 log "1/9 pacotes do sistema ($PRETTY_NAME)"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
@@ -39,8 +54,10 @@ if ! apt-cache show python3.12-venv > /dev/null 2>&1; then
     add-apt-repository -y ppa:deadsnakes/ppa
     apt-get update -q
 fi
-pacotes=(python3.12 python3.12-venv python3-venv python3-pip git curl sqlite3 nginx certbot
-    python3-certbot-nginx libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz0b fonts-dejavu)
+pacotes=(python3.12 python3.12-venv python3-venv python3-pip git curl sqlite3
+    libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz0b fonts-dejavu)
+# Com o Caddy o HTTPS é automático: nginx e certbot não são instalados.
+[[ "$SERVIDOR_WEB" == nginx ]] && pacotes+=(nginx certbot python3-certbot-nginx)
 # Opcional para o WeasyPrint (subconjunto de fontes mais rápido); não existe no 22.04.
 apt-cache show libharfbuzz-subset0 > /dev/null 2>&1 && pacotes+=(libharfbuzz-subset0)
 apt-get install -y -q "${pacotes[@]}"
@@ -108,18 +125,48 @@ chmod 640 "$CONF_DIR/plataforma.env"
 log "7/9 banco de dados (migrações)"
 "$APP_DIR/deploy/flask.sh" db upgrade
 
-log "8/9 gunicorn (systemd) e nginx"
+log "8/9 gunicorn (systemd) e $SERVIDOR_WEB"
 install -m 644 "$APP_DIR/deploy/gunicorn.service" /etc/systemd/system/plataforma.service
 systemctl daemon-reload
 systemctl enable plataforma
 systemctl restart plataforma
-sed "s/DOMINIO/$DOMINIO/g" "$APP_DIR/deploy/nginx.conf" > /etc/nginx/sites-available/plataforma
-# Sem IPv6 na máquina (alguns VPS), "listen [::]:80" impede o nginx de subir.
-[[ -s /proc/net/if_inet6 ]] || sed -i '/listen \[::\]:80;/d' /etc/nginx/sites-available/plataforma
-ln -sf /etc/nginx/sites-available/plataforma /etc/nginx/sites-enabled/plataforma
-rm -f /etc/nginx/sites-enabled/default
-nginx -t
-systemctl reload nginx
+
+if [[ "$SERVIDOR_WEB" == caddy ]]; then
+    CADDYFILE=/etc/caddy/Caddyfile
+    [[ -f "$CADDYFILE" ]] || { echo "Caddy sem $CADDYFILE: configure o site à mão (deploy/caddy.conf)."; exit 1; }
+    # Uma instalação anterior com nginx deixa este site; ele não é usado com o Caddy.
+    rm -f /etc/nginx/sites-enabled/plataforma
+    sed "s/DOMINIO/$DOMINIO/g" "$APP_DIR/deploy/caddy.conf" > /etc/caddy/plataforma.caddy
+    chmod 644 /etc/caddy/plataforma.caddy
+    if ! grep -qx 'import /etc/caddy/plataforma.caddy' "$CADDYFILE"; then
+        copia="$CADDYFILE.antes-plataforma-$(date +%Y%m%d-%H%M%S)"
+        cp -a "$CADDYFILE" "$copia"
+        printf '\n# engProcess (deploy/instalar.sh)\nimport /etc/caddy/plataforma.caddy\n' >> "$CADDYFILE"
+        echo "Acrescentado 'import /etc/caddy/plataforma.caddy' ao $CADDYFILE (cópia em $copia)."
+    fi
+    if ! caddy validate --config "$CADDYFILE" --adapter caddyfile > /dev/null 2>&1; then
+        caddy validate --config "$CADDYFILE" --adapter caddyfile || true
+        [[ -n "${copia:-}" ]] && cp -a "$copia" "$CADDYFILE" && echo "Caddyfile original restaurado."
+        echo "A configuração do Caddy não validou; nada foi recarregado."
+        exit 1
+    fi
+    # O Caddy precisa do grupo plataforma para abrir o socket. Grupo novo só vale depois de
+    # reiniciar o processo (o reload não basta): restart uma vez, reload nas próximas.
+    if id -nG caddy | tr ' ' '\n' | grep -qx "$USUARIO"; then
+        systemctl reload caddy
+    else
+        usermod -aG "$USUARIO" caddy
+        systemctl restart caddy
+    fi
+else
+    sed "s/DOMINIO/$DOMINIO/g" "$APP_DIR/deploy/nginx.conf" > /etc/nginx/sites-available/plataforma
+    # Sem IPv6 na máquina (alguns VPS), "listen [::]:80" impede o nginx de subir.
+    [[ -s /proc/net/if_inet6 ]] || sed -i '/listen \[::\]:80;/d' /etc/nginx/sites-available/plataforma
+    ln -sf /etc/nginx/sites-available/plataforma /etc/nginx/sites-enabled/plataforma
+    rm -f /etc/nginx/sites-enabled/default
+    nginx -t
+    systemctl reload nginx
+fi
 
 log "9/9 backup diário e OCI CLI"
 install -m 644 "$APP_DIR/deploy/backup.cron" /etc/cron.d/plataforma-backup
@@ -135,7 +182,7 @@ echo
 cat << FIM
 
 Instalação concluída. Próximos passos:
-  1. HTTPS:   certbot --nginx -d $DOMINIO --redirect -m SEU-EMAIL --agree-tos -n
+  1. HTTPS:   $(if [[ "$SERVIDOR_WEB" == caddy ]]; then echo "automático pelo Caddy (o DNS de $DOMINIO precisa apontar para cá)"; else echo "certbot --nginx -d $DOMINIO --redirect -m SEU-EMAIL --agree-tos -n"; fi)
   2. Admin:   $APP_DIR/deploy/flask.sh criar-admin
   3. Backup:  ajuste $CONF_DIR/backup.env (OCI_BUCKET, OCI_ARGS) e teste com
               $APP_DIR/deploy/backup.sh
